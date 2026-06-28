@@ -1,0 +1,392 @@
+@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Principal
+
+<style>
+    /* Admin shell (Lo-Fi Study) — peach accent distinguishes admin from customer */
+    .admin-layout {
+        min-height: 100vh;
+        padding-left: 240px;
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+    }
+
+    /* Sidebar */
+    .admin-sidebar {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(8px);
+        padding: 1.5rem 0.75rem;
+        border-right: 1px solid var(--lf-divider);
+        box-shadow: inset -3px 0 0 var(--lf-peach-deep);
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 240px;
+        height: 100vh;
+    }
+
+    .admin-brand {
+        font-family: var(--lf-font-heading);
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--lf-peach-deep);
+        padding: 0 0.75rem 0.4rem;
+        text-decoration: none;
+        display: block;
+        letter-spacing: 0.01em;
+    }
+
+        .admin-brand::after {
+            content: ' ⌒';
+            opacity: 0.7;
+        }
+
+    .admin-brand-tag {
+        display: inline-block;
+        background: rgba(245, 214, 191, 0.55);
+        color: var(--lf-peach-deep);
+        border: 1px solid rgba(139, 74, 31, 0.28);
+        font-family: var(--lf-font-heading);
+        font-size: 0.65rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 2px 9px;
+        border-radius: 999px;
+        margin: 0 0.75rem 1.25rem;
+    }
+
+    .admin-sidebar-link {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.6rem 0.75rem;
+        margin-bottom: 0.25rem;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        color: var(--lf-text);
+        text-decoration: none;
+        font-size: 0.92rem;
+        font-weight: 500;
+        transition: background 0.15s, color 0.15s;
+    }
+
+        .admin-sidebar-link:link,
+        .admin-sidebar-link:visited {
+            color: var(--lf-text);
+        }
+
+        .admin-sidebar-link:hover {
+        }
+
+        .admin-sidebar-link.active {
+            background: rgba(245, 214, 191, 0.55);
+            color: var(--lf-peach-deep);
+            font-weight: 600;
+            box-shadow: inset 3px 0 0 var(--lf-peach-deep);
+        }
+
+    .admin-sidebar-icon {
+        font-size: 1rem;
+    }
+
+    .admin-sidebar-footer {
+        position: absolute;
+        bottom: 1.25rem;
+        left: 0.75rem;
+        right: 0.75rem;
+    }
+
+    .admin-user-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.7rem;
+        background: rgba(255, 255, 255, 0.55);
+        border-radius: 12px;
+        border: 1px solid var(--lf-card-border);
+        margin-bottom: 0.5rem;
+    }
+
+    .admin-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--lf-peach-deep);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FAF6F0;
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 0.85rem;
+        flex-shrink: 0;
+    }
+
+    .admin-user-name {
+        font-family: var(--lf-font-heading);
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--lf-text);
+    }
+
+    .admin-user-role {
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        color: var(--lf-peach-deep);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .btn-admin-logout {
+        width: 100%;
+        padding: 0.55rem 0.75rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.6);
+        font-family: var(--lf-font-heading);
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: var(--lf-text);
+        cursor: pointer;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .btn-admin-logout:hover {
+        }
+
+    /* Main */
+    .admin-main {
+        padding: 2rem 2.5rem;
+        overflow-y: auto;
+    }
+
+    .admin-header {
+        position: relative;
+        margin-bottom: 1.75rem;
+        padding-left: 1rem;
+        border-left: 3px solid var(--lf-peach-deep);
+    }
+
+    .admin-header h1 {
+        font-family: var(--lf-font-heading);
+        font-size: 2.1rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.4rem;
+        letter-spacing: -0.01em;
+        line-height: 1.1;
+    }
+
+        .admin-header h1::before {
+            content: 'Mission Control';
+            display: block;
+            font-family: var(--lf-font-heading);
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--lf-peach-deep);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.55rem;
+        }
+
+    .admin-header p {
+        color: var(--lf-text-soft);
+        font-size: 1.05rem;
+        font-style: italic;
+        line-height: 1.55;
+        margin: 0;
+    }
+
+    /* Stat cards */
+    .admin-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 2rem;
+    }
+
+    .admin-stat-card {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.6rem 1.5rem 1.5rem;
+        box-shadow: var(--lf-shadow);
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+
+        .admin-stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--lf-peach-deep) 0%, var(--lf-brand) 100%);
+        }
+
+        .admin-stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(111, 90, 153, 0.14);
+        }
+
+    .admin-stat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: rgba(245, 214, 191, 0.55);
+        color: var(--lf-peach-deep);
+        border: 1px solid rgba(139, 74, 31, 0.28);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        margin-bottom: 0.85rem;
+    }
+
+    .admin-stat-number {
+        font-family: var(--lf-font-heading);
+        font-size: 2.6rem;
+        font-weight: 600;
+        color: var(--lf-peach-deep);
+        line-height: 1;
+        letter-spacing: -0.01em;
+    }
+
+    .admin-stat-label {
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        color: var(--lf-text-soft);
+        margin-top: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 600;
+    }
+
+    /* Section card */
+    .admin-section {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .admin-section h2 {
+        font-family: var(--lf-font-heading);
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 1rem;
+    }
+
+    /* Tables */
+    .admin-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+    }
+
+    .admin-table thead th {
+        text-align: left;
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        color: var(--lf-text-soft);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-size: 0.72rem;
+        padding: 0.7rem 0.75rem;
+        border-bottom: 1px solid var(--lf-divider);
+    }
+
+    .admin-table tbody td {
+        padding: 0.85rem 0.75rem;
+        border-bottom: 1px solid var(--lf-divider);
+        color: var(--lf-text);
+    }
+
+    .admin-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+        .admin-table tbody tr:hover td {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+    .admin-tier-pill {
+        display: inline-block;
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(245, 214, 191, 0.45);
+        color: var(--lf-peach-deep);
+        border: 1px solid rgba(139, 74, 31, 0.28);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .admin-empty-row td {
+        text-align: center;
+        color: var(--lf-text-soft);
+        font-style: italic;
+        padding: 1.5rem;
+    }
+</style>
+
+<div class="admin-layout">
+    <AuthorizeView>
+        <Authorized Context="auth">
+            <aside class="admin-sidebar">
+                <a class="admin-brand" href="/admin/dashboard">MockUp</a>
+                <span class="admin-brand-tag">Admin</span>
+
+                <NavLink class="admin-sidebar-link" href="/admin/dashboard" Match="NavLinkMatch.All">
+                    <span class="admin-sidebar-icon">🛡️</span> Dashboard
+                </NavLink>
+                <NavLink class="admin-sidebar-link" href="/admin/customers">
+                    <span class="admin-sidebar-icon">👥</span> Customers
+                </NavLink>
+                <NavLink class="admin-sidebar-link" href="/admin/transactions">
+                    <span class="admin-sidebar-icon">💳</span> Transactions
+                </NavLink>
+                <NavLink class="admin-sidebar-link" href="/admin/services">
+                    <span class="admin-sidebar-icon">🛠️</span> Services
+                </NavLink>
+
+                <div class="admin-sidebar-footer">
+                    <div class="admin-user-chip">
+                        <div class="admin-avatar">@GetInitial(GetDisplayName(auth.User.Identity))</div>
+                        <div>
+                            <div class="admin-user-name">@GetDisplayName(auth.User.Identity)</div>
+                            <div class="admin-user-role">Admin</div>
+                        </div>
+                    </div>
+                    <form method="post" action="/auth/logout" data-enhance="false">
+                        <button type="submit" class="btn-admin-logout">Log out</button>
+                    </form>
+                </div>
+            </aside>
+
+            <main class="admin-main">
+                @Body
+            </main>
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    private static string GetDisplayName(IIdentity? identity)
+        => identity?.Name ?? string.Empty;
+
+    private static string GetInitial(string? name)
+        => string.IsNullOrWhiteSpace(name) ? "A" : name.Trim()[..1].ToUpperInvariant();
+}

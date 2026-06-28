@@ -1,0 +1,1611 @@
+@page "/interviews/{Id:int}/preparation"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Globalization
+@using System.Security.Claims
+@using MockUp.Components.Layout
+@using MockUp.Models
+@using MockUp.Services
+@layout LandingLayout
+@inject InterviewRequestService InterviewRequests
+@inject IInterviewPrepResultStore PrepResults
+@inject TransactionDirectoryService Transactions
+@inject CustomerServiceUsageService ServiceUsage
+@inject IPracticeAnswerFeedbackStore PracticeFeedbackAttempts
+@inject InterviewAnswerFeedbackService AnswerFeedbackService
+@inject ResumeTextExtractor ResumeExtractor
+@inject IJSRuntime JS
+<PageTitle>Interview Prep - MockUp</PageTitle>
+
+<style>
+    /* Full page (Lo-Fi Study) */
+    .prep-page {
+        min-height: 100vh;
+        padding: 2rem 1rem 3rem;
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+    }
+
+    .prep-container {
+        max-width: 820px;
+        margin: 0 auto;
+    }
+
+    .prep-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        color: var(--lf-text-soft);
+        font-family: var(--lf-font-heading);
+        font-size: 0.85rem;
+        font-weight: 500;
+        text-decoration: none;
+        margin-bottom: 1.25rem;
+        transition: color 0.15s;
+    }
+
+        .prep-back:hover {
+        }
+
+    /* ── Header card ── */
+    .prep-header {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.75rem 2rem;
+        margin-bottom: 1.25rem;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .prep-company-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin-bottom: 0.65rem;
+    }
+
+    .prep-company-logo {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: #FFFFFF;
+        border: 1px solid var(--lf-card-border);
+        color: var(--lf-brand-deep);
+        font-family: var(--lf-font-heading);
+        font-weight: 700;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .prep-company-name {
+        font-family: var(--lf-font-heading);
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--lf-text);
+    }
+
+    .prep-company-logo-img {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+    }
+
+    .prep-eyebrow {
+        font-family: var(--lf-font-heading);
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--lf-peach-deep);
+        margin-bottom: 0.5rem;
+    }
+
+    .prep-title {
+        font-family: var(--lf-font-heading);
+        font-size: 1.7rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        margin: 0 0 0.55rem 0;
+    }
+
+    .prep-meta {
+        font-family: var(--lf-font-heading);
+        color: var(--lf-muted);
+        font-size: 0.88rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        font-weight: 500;
+    }
+
+    .prep-meta-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    /* ── Generic section card ── */
+    .prep-section {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.5rem 1.7rem;
+        margin-bottom: 1rem;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .prep-section h2 {
+        font-family: var(--lf-font-heading);
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.85rem;
+        letter-spacing: -0.005em;
+    }
+
+    .prep-jd {
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        padding: 1rem 1.15rem;
+        font-size: 0.95rem;
+        color: var(--lf-text);
+        line-height: 1.6;
+        white-space: pre-wrap;
+        max-height: 320px;
+        overflow-y: auto;
+    }
+
+    /* ── Files (resume, cover letter, JD link) ── */
+    .prep-files {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+
+    .prep-file {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.7rem 0.9rem;
+        background: rgba(255, 255, 255, 0.6);
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        font-size: 0.9rem;
+    }
+
+    .prep-file-icon {
+        font-size: 1.4rem;
+        flex-shrink: 0;
+        opacity: 0.85;
+    }
+
+    .prep-file-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        flex: 1;
+    }
+
+    .prep-file-label {
+        font-family: var(--lf-font-heading);
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: var(--lf-peach-deep);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .prep-file-name {
+        color: var(--lf-text);
+        font-weight: 500;
+        word-break: break-word;
+    }
+
+    .prep-link {
+        color: var(--lf-brand);
+        text-decoration: none;
+        font-weight: 500;
+        word-break: break-word;
+    }
+
+        .prep-link:hover {
+            text-decoration: underline;
+        }
+
+    .prep-output {
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid var(--lf-card-border);
+        border-radius: 12px;
+        padding: 1.25rem 1.4rem;
+    }
+
+    .prep-output-eyebrow {
+        font-family: var(--lf-font-heading);
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--lf-peach-deep);
+        margin-bottom: 0.45rem;
+    }
+
+    .prep-output h3 {
+        font-family: var(--lf-font-heading);
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.5rem;
+    }
+
+    .prep-output p {
+        color: var(--lf-text);
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 0.5rem;
+    }
+
+    .prep-output ul {
+        margin: 0.5rem 0 0 1.1rem;
+        padding: 0;
+        color: var(--lf-text);
+        font-size: 0.95rem;
+        line-height: 1.65;
+    }
+
+    /* ── Badges / pills ── */
+    .ai-badge {
+        display: inline-block;
+        font-family: var(--lf-font-heading);
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        background: var(--lf-peach);
+        color: var(--lf-peach-deep);
+        margin-left: 0.5rem;
+        vertical-align: middle;
+    }
+
+    .status-badge {
+        display: inline-block;
+        font-family: var(--lf-font-heading);
+        font-size: 0.65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0.18rem 0.55rem;
+        border-radius: 999px;
+        margin-left: 0.5rem;
+        vertical-align: middle;
+    }
+
+    .status-badge-locked {
+        background: rgba(111, 90, 153, 0.10);
+        color: var(--lf-muted);
+    }
+
+    .status-badge-pending {
+        background: var(--lf-peach);
+        color: var(--lf-peach-deep);
+    }
+
+    .prep-placeholder {
+        color: var(--lf-text-soft);
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin: 0;
+        font-style: italic;
+    }
+
+    /* ── Question cards ── */
+    .question-card {
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid var(--lf-divider);
+        border-radius: 12px;
+        padding: 1rem 1.15rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .question-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .question-type-pill {
+        display: inline-block;
+        font-family: var(--lf-font-heading);
+        font-size: 0.65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+    }
+
+    .question-type-behavioral {
+        background: var(--lf-peach);
+        color: var(--lf-peach-deep);
+    }
+
+    .question-type-technical {
+        background: var(--lf-brand-soft);
+        color: var(--lf-brand-deep);
+    }
+
+    .question-type-case {
+        background: var(--lf-matcha);
+        color: var(--lf-matcha-deep);
+    }
+
+    .question-type-other {
+        background: rgba(111, 90, 153, 0.12);
+        color: var(--lf-muted);
+    }
+
+    .question-text {
+        font-family: var(--lf-font-heading);
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.4rem;
+        line-height: 1.4;
+    }
+
+    .question-why {
+        font-size: 0.9rem;
+        color: var(--lf-text-soft);
+        line-height: 1.55;
+    }
+
+    .ai-note {
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        color: var(--lf-muted);
+        margin-top: 0.85rem;
+        font-style: italic;
+    }
+
+    /* ── Fit assessment ── */
+    .fit-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+    }
+
+    .fit-card {
+        border-radius: 12px;
+        padding: 1rem 1.15rem;
+        border: 1px solid;
+    }
+
+    .fit-card h3 {
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        font-weight: 700;
+        margin-bottom: 0.55rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .fit-strengths {
+        background: rgba(181, 201, 154, 0.20);
+        border-color: rgba(95, 122, 60, 0.30);
+    }
+
+        .fit-strengths h3 {
+            color: var(--lf-matcha-deep);
+        }
+
+    .fit-gaps {
+        background: rgba(245, 214, 191, 0.30);
+        border-color: rgba(139, 74, 31, 0.30);
+    }
+
+        .fit-gaps h3 {
+            color: var(--lf-peach-deep);
+        }
+
+    .fit-card ul {
+        margin: 0;
+        padding-left: 1.1rem;
+        color: var(--lf-text);
+        font-size: 0.92rem;
+        line-height: 1.6;
+    }
+
+        .fit-card ul li {
+            margin-bottom: 0.3rem;
+        }
+
+    /* ── Elevator pitch ── */
+    .pitch-card {
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid var(--lf-card-border);
+        border-radius: 12px;
+        padding: 1.1rem 1.3rem 1.1rem 2.1rem;
+        font-family: var(--lf-font-body);
+        font-size: 1rem;
+        line-height: 1.65;
+        color: var(--lf-text);
+        font-style: italic;
+        position: relative;
+    }
+
+        .pitch-card::before {
+            content: '"';
+            position: absolute;
+            top: -0.15rem;
+            left: 0.55rem;
+            font-size: 2.75rem;
+            color: var(--lf-brand);
+            opacity: 0.4;
+            line-height: 1;
+            font-family: Georgia, serif;
+        }
+
+    .interviewer-q-list {
+        margin: 0;
+        padding-left: 1.2rem;
+        color: var(--lf-text);
+        font-size: 0.95rem;
+        line-height: 1.65;
+    }
+
+        .interviewer-q-list li {
+            margin-bottom: 0.45rem;
+        }
+
+    /* ── Buttons ── */
+    .prep-actions {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-top: 1.5rem;
+    }
+
+    .btn-primary,
+    .btn-primary:link,
+    .btn-primary:visited {
+        display: inline-block;
+        padding: 0.7rem 1.4rem;
+        background: var(--lf-brand-deep);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 999px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 2px 10px rgba(75, 62, 115, 0.25);
+        transition: background 0.15s, transform 0.15s;
+    }
+
+        .btn-primary:hover,
+        .btn-primary:focus,
+        .btn-primary:active {
+            background: var(--lf-brand);
+            color: #FFFFFF;
+            transform: translateY(-1px);
+        }
+
+    .btn-secondary,
+    .btn-secondary:link,
+    .btn-secondary:visited {
+        display: inline-block;
+        padding: 0.7rem 1.4rem;
+        background: transparent;
+        color: var(--lf-brand);
+        border: 1px solid var(--lf-brand);
+        border-radius: 999px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.15s, color 0.15s;
+    }
+
+        .btn-secondary:hover,
+        .btn-secondary:focus,
+        .btn-secondary:active {
+            background: rgba(111, 90, 153, 0.08);
+            color: var(--lf-brand-deep);
+        }
+
+    /* ── Empty / loading state ── */
+    .prep-empty {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 2.75rem 2rem;
+        text-align: center;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .prep-empty h2 {
+        font-family: var(--lf-font-heading);
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.5rem;
+    }
+
+    .prep-empty p {
+        color: var(--lf-text-soft);
+        font-size: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    /* ── Practice answer flow ── */
+    .practice-toggle-btn {
+        margin-top: 0.75rem;
+        background: transparent;
+        border: 1px solid var(--lf-brand);
+        color: var(--lf-brand);
+        border-radius: 999px;
+        padding: 0.4rem 1rem;
+        font-family: var(--lf-font-heading);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s;
+    }
+
+        .practice-toggle-btn:hover {
+        }
+
+    .practice-section {
+        margin-top: 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
+
+    .practice-textarea {
+        width: 100%;
+        min-height: 110px;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        padding: 0.75rem 0.95rem;
+        font-family: var(--lf-font-body);
+        font-size: 0.95rem;
+        color: var(--lf-text);
+        background: rgba(255, 255, 255, 0.6);
+        resize: vertical;
+        box-sizing: border-box;
+    }
+
+        .practice-textarea:focus {
+            outline: none;
+            border-color: var(--lf-brand);
+            box-shadow: 0 0 0 3px rgba(111, 90, 153, 0.15);
+        }
+
+    .practice-submit-btn,
+    .practice-submit-btn:link,
+    .practice-submit-btn:visited {
+        align-self: flex-start;
+        background: var(--lf-brand-deep);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 999px;
+        padding: 0.5rem 1.15rem;
+        font-family: var(--lf-font-heading);
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s, opacity 0.15s;
+        box-shadow: 0 2px 8px rgba(75, 62, 115, 0.20);
+    }
+
+        .practice-submit-btn:hover,
+        .practice-submit-btn:focus,
+        .practice-submit-btn:active {
+            background: var(--lf-brand);
+            color: #FFFFFF;
+        }
+
+        .practice-submit-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+    .practice-loading-note {
+        font-family: var(--lf-font-heading);
+        font-size: 0.82rem;
+        color: var(--lf-text-soft);
+        font-style: italic;
+    }
+
+    /* ── Mic button ── */
+    .mic-btn {
+        align-self: flex-start;
+        background: transparent;
+        border: 1.5px solid var(--lf-brand);
+        color: var(--lf-brand);
+        border-radius: 999px;
+        padding: 0.5rem 0.95rem;
+        font-family: var(--lf-font-heading);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+        .mic-btn:hover {
+        }
+
+        .mic-btn.recording {
+            background: var(--lf-rose-deep);
+            border-color: var(--lf-rose-deep);
+            color: #FFFFFF;
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+    .mic-fallback-note {
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        color: var(--lf-muted);
+        font-style: italic;
+        margin-top: 0.25rem;
+    }
+
+    .mic-btn.unsupported {
+        border-color: var(--lf-divider);
+        color: var(--lf-muted);
+        background: rgba(255, 255, 255, 0.5);
+        cursor: not-allowed;
+    }
+
+        .mic-btn.unsupported:hover {
+        }
+
+    @@keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+
+    /* ── Tier limit upgrade prompt ── */
+    .upgrade-prompt-card {
+        margin-top: 0.85rem;
+        border: 1.5px solid var(--lf-brand);
+        background: rgba(111, 90, 153, 0.08);
+        border-radius: 12px;
+        padding: 1.25rem;
+        text-align: center;
+    }
+
+        .upgrade-prompt-card p {
+            color: var(--lf-text);
+            font-size: 0.95rem;
+            line-height: 1.55;
+            margin-bottom: 1rem;
+        }
+
+    .upgrade-plan-btn,
+    .upgrade-plan-btn:link,
+    .upgrade-plan-btn:visited {
+        display: inline-block;
+        background: var(--lf-brand-deep);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 999px;
+        padding: 0.6rem 1.4rem;
+        font-family: var(--lf-font-heading);
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        box-shadow: 0 2px 10px rgba(75, 62, 115, 0.25);
+        transition: background 0.15s;
+    }
+
+        .upgrade-plan-btn:hover,
+        .upgrade-plan-btn:focus,
+        .upgrade-plan-btn:active {
+            background: var(--lf-brand);
+            color: #FFFFFF;
+        }
+
+    /* ── Feedback panel ── */
+    .feedback-error-card {
+        margin-top: 0.85rem;
+        border: 1px solid rgba(161, 72, 86, 0.4);
+        background: rgba(232, 180, 184, 0.18);
+        border-radius: 10px;
+        padding: 1rem 1.15rem;
+        color: var(--lf-rose-deep);
+        font-size: 0.92rem;
+        line-height: 1.55;
+    }
+
+    .feedback-panel {
+        margin-top: 0.85rem;
+        background: rgba(245, 214, 191, 0.22);
+        border: 1px solid rgba(245, 214, 191, 0.6);
+        border-radius: 12px;
+        padding: 1.15rem 1.3rem;
+    }
+
+        .feedback-panel p {
+            color: var(--lf-text);
+            font-family: var(--lf-font-body);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin: 0 0 0.6rem 0;
+        }
+
+        .feedback-panel ul {
+            margin: 0;
+            padding-left: 1.2rem;
+            color: var(--lf-text);
+            font-size: 0.92rem;
+            line-height: 1.65;
+        }
+
+            .feedback-panel ul li {
+                margin-bottom: 0.3rem;
+            }
+
+        .feedback-panel .feedback-tips-label {
+            font-family: var(--lf-font-heading);
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--lf-peach-deep);
+            margin: 0.85rem 0 0.4rem;
+        }
+
+            .feedback-panel .feedback-tips-label:first-child {
+                margin-top: 0;
+            }
+
+        .feedback-panel .feedback-band {
+            display: inline-block;
+            font-family: var(--lf-font-heading);
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 0.3rem 0.75rem;
+            border-radius: 999px;
+            margin-bottom: 0.85rem;
+        }
+
+            .feedback-panel .feedback-band.band-needswork {
+                background: var(--lf-rose);
+                color: var(--lf-rose-deep);
+            }
+
+            .feedback-panel .feedback-band.band-ok {
+                background: var(--lf-peach);
+                color: var(--lf-peach-deep);
+            }
+
+            .feedback-panel .feedback-band.band-strong {
+                background: var(--lf-matcha);
+                color: var(--lf-matcha-deep);
+            }
+
+            .feedback-panel .feedback-band.band-excellent {
+                background: var(--lf-matcha-deep);
+                color: #FAF6F0;
+            }
+</style>
+
+<div class="prep-page">
+    <div class="prep-container">
+        <a class="prep-back" href="/dashboard">&larr; Back to dashboard</a>
+
+        @if (_loading)
+        {
+            <div class="prep-empty">
+                <p>Loading your prep…</p>
+            </div>
+        }
+        else if (_request is null)
+        {
+            <div class="prep-empty">
+                <h2>We couldn't find that interview request.</h2>
+                <p>It may have been deleted, or it might belong to a different account.</p>
+                <a class="btn-primary" href="/interviews/new">Start a new interview</a>
+            </div>
+        }
+        else
+        {
+            <div class="prep-header">
+                <div class="prep-eyebrow">Interview prep</div>
+                <div class="prep-company-chip">
+                    <div class="prep-company-logo">
+                        @CompanyInitial(_request.CompanyName)
+                        <img src="@LogoUrl(_request.CompanyName)"
+                             alt=""
+                             class="prep-company-logo-img"
+                             onerror="this.remove()" />
+                    </div>
+                    <span class="prep-company-name">@_request.CompanyName</span>
+                </div>
+                <h1 class="prep-title">@_request.JobTitle</h1>
+                <div class="prep-meta">
+                    <span class="prep-meta-item">📅 Submitted @_request.CreatedAt.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</span>
+                    <span class="prep-meta-item">🆔 Request #@_request.Id</span>
+                </div>
+            </div>
+
+           <!-- Job description section -->
+            <div class="prep-section">
+                <h2>Job description</h2>
+                <div class="prep-jd">@_request.JobDescription</div>
+            </div>
+
+            <!-- Customer uploaded files  -->
+            <div class="prep-section">
+                <h2>Your materials</h2>
+                <div class="prep-files">
+                    <div class="prep-file">
+                        <span class="prep-file-icon">@GetFileIcon(_request.ResumeFilename)</span>
+                        <div class="prep-file-info">
+                            <span class="prep-file-label">Resume</span>
+                            <span class="prep-file-name">@_request.ResumeFilename</span>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_request.CoverLetterFilename))
+                    {
+                        <div class="prep-file">
+                            <span class="prep-file-icon">@GetFileIcon(_request.CoverLetterFilename)</span>
+                            <div class="prep-file-info">
+                                <span class="prep-file-label">Cover letter</span>
+                                <span class="prep-file-name">@_request.CoverLetterFilename</span>
+                            </div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_request.JobListingUrl))
+                    {
+                        <div class="prep-file">
+                            <span class="prep-file-icon">🔗</span>
+                            <div class="prep-file-info">
+                                <span class="prep-file-label">Job listing</span>
+                                <a class="prep-link" href="@_request.JobListingUrl" target="_blank" rel="noopener noreferrer">@_request.JobListingUrl</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- AI company brief section only show if selected  -->
+            @if (ShouldShowGenerated(InterviewPrepServiceIds.CompanyBrief, !string.IsNullOrWhiteSpace(_prep?.CompanyBrief)))
+            {
+                <div class="prep-section">
+                    <h2>About @_request.CompanyName <span class="ai-badge">AI</span></h2>
+                    <p style="color: var(--text-dark); font-size: 0.92rem; line-height: 1.55; margin: 0;">@_prep!.CompanyBrief</p>
+                </div>
+            }
+            else
+            {
+                <div class="prep-section">
+                    <h2>About @_request.CompanyName <span class="status-badge @ServiceBadgeClass(InterviewPrepServiceIds.CompanyBrief)">@ServiceBadgeText(InterviewPrepServiceIds.CompanyBrief)</span></h2>
+                    <p class="prep-placeholder">@ServicePlaceholderText(InterviewPrepServiceIds.CompanyBrief)</p>
+                </div>
+            }
+
+            @if (ShouldShowGenerated(InterviewPrepServiceIds.JobSummary, _prep?.JobAnalysis.Count > 0))
+            {
+                <div class="prep-section">
+                    <h2>Key skills and themes <span class="ai-badge">AI</span></h2>
+                    <ul style="margin: 0; padding-left: 1.2rem; color: var(--text-dark); font-size: 0.9rem; line-height: 1.6;">
+                        @foreach (var item in _prep!.JobAnalysis)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                </div>
+            }
+            else
+            {
+                <div class="prep-section">
+                    <h2>Key skills and themes <span class="status-badge @ServiceBadgeClass(InterviewPrepServiceIds.JobSummary)">@ServiceBadgeText(InterviewPrepServiceIds.JobSummary)</span></h2>
+                    <p class="prep-placeholder">@ServicePlaceholderText(InterviewPrepServiceIds.JobSummary)</p>
+                </div>
+            }
+
+            @if (ShouldShowGenerated(InterviewPrepServiceIds.FitAnalysis, _prep?.FitAssessment is not null && (_prep.FitAssessment.Strengths.Count > 0 || _prep.FitAssessment.Gaps.Count > 0)))
+            {
+                <div class="prep-section">
+                    <h2>Your fit for this role <span class="ai-badge">AI</span></h2>
+                    <div class="fit-grid">
+                        @if (_prep!.FitAssessment!.Strengths.Count > 0)
+                        {
+                            <div class="fit-card fit-strengths">
+                                <h3>Where you align</h3>
+                                <ul>
+                                    @foreach (var s in _prep.FitAssessment.Strengths)
+                                    {
+                                        <li>@s</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                        @if (_prep.FitAssessment.Gaps.Count > 0)
+                        {
+                            <div class="fit-card fit-gaps">
+                                <h3>Be ready to address</h3>
+                                <ul>
+                                    @foreach (var g in _prep.FitAssessment.Gaps)
+                                    {
+                                        <li>@g</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="prep-section">
+                    <h2>Your fit for this role <span class="status-badge @ServiceBadgeClass(InterviewPrepServiceIds.FitAnalysis)">@ServiceBadgeText(InterviewPrepServiceIds.FitAnalysis)</span></h2>
+                    <p class="prep-placeholder">@ServicePlaceholderText(InterviewPrepServiceIds.FitAnalysis)</p>
+                </div>
+            }
+
+            @if (ShouldShowGenerated(InterviewPrepServiceIds.ElevatorPitch, !string.IsNullOrWhiteSpace(_prep?.ElevatorPitch)))
+            {
+                <div class="prep-section">
+                    <h2>"Tell me about yourself" answer <span class="ai-badge">AI</span></h2>
+                    <div class="pitch-card">@_prep!.ElevatorPitch</div>
+                </div>
+            }
+            else
+            {
+                <div class="prep-section">
+                    <h2>"Tell me about yourself" answer <span class="status-badge @ServiceBadgeClass(InterviewPrepServiceIds.ElevatorPitch)">@ServiceBadgeText(InterviewPrepServiceIds.ElevatorPitch)</span></h2>
+                    <p class="prep-placeholder">@ServicePlaceholderText(InterviewPrepServiceIds.ElevatorPitch)</p>
+                </div>
+            }
+
+            <!-- Prcatice Questions section with voice transcription and AI feedback -->
+            @if (ShouldShowGenerated(InterviewPrepServiceIds.PracticeQuestions, _prep?.TailoredQuestions.Count > 0))
+            {
+                <div class="prep-section">
+                    <h2>Practice questions <span class="ai-badge">AI</span></h2>
+                    @for (var i = 0; i < _prep!.TailoredQuestions.Count; i++)
+                    {
+                        var question = _prep.TailoredQuestions[i];
+                        var idx = i;
+                        var isExpanded = _practiceExpanded.TryGetValue(idx, out var exp) && exp;
+                        var isLoading = _practiceLoading.TryGetValue(idx, out var loading) && loading;
+                        _practiceResults.TryGetValue(idx, out var practiceResult);
+
+                        <div class="question-card">
+                            <div class="question-meta">
+                                <span class="question-type-pill @QuestionTypeClass(question.Type)">@(string.IsNullOrWhiteSpace(question.Type) ? "Question" : question.Type)</span>
+                            </div>
+                            <div class="question-text">@question.Question</div>
+                            @if (!string.IsNullOrWhiteSpace(question.Why))
+                            {
+                                <div class="question-why">@question.Why</div>
+                            }
+
+                            @if (!isExpanded && practiceResult is null)
+                            {
+                                <button class="practice-toggle-btn" @onclick="() => TogglePractice(idx)">Practice answer</button>
+                            }
+
+                            @if (isExpanded)
+                            {
+                                <div class="practice-section">
+                <textarea class="practice-textarea"
+                          placeholder="Type your answer here…"
+                          value="@GetAnswer(idx)"
+                          @oninput="e => SetAnswer(idx, e.Value?.ToString() ?? string.Empty)"
+                          disabled="@isLoading"
+                          id="practice-textarea-@idx"></textarea>
+
+                                    <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                                        <button class="practice-submit-btn"
+                                                disabled="@isLoading"
+                                                @onclick="() => SubmitPracticeAnswerAsync(idx)">
+                                            @(isLoading ? "Getting feedback…" : "Get Feedback")
+                                        </button>
+
+                                        @if (_speechSupported)
+                                        {
+                                            <button class="mic-btn @(_recordingIndex == idx ? "recording" : "")"
+                                                    type="button"
+                                                    disabled="@isLoading"
+                                                    @onclick="() => ToggleSpeechAsync(idx)">
+                                                @(_recordingIndex == idx ? "⏹ Stop" : "🎤 Speak")
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button class="mic-btn unsupported"
+                                                    type="button"
+                                                    disabled
+                                                    title="Voice input is not supported in this browser. Please type your answer.">
+                                                🎤 Speak
+                                            </button>
+
+                                            <span class="mic-fallback-note">
+                                                Voice input is not supported in this browser — you can still type your answer below.
+                                            </span>
+                                        }
+
+                                        @* @if (_speechSupported)
+                                        {
+                                            <button class="mic-btn @(_recordingIndex == idx ? "recording" : "")"
+                                                    type="button"
+                                                    disabled="@isLoading"
+                                                    @onclick="() => ToggleSpeechAsync(idx)">
+                                                @(_recordingIndex == idx ? "⏹ Stop" : "🎤 Speak")
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="mic-fallback-note">🎙 Voice not supported in this browser — please type your answer</span>
+                                        } *@
+                                    </div>
+
+                                    @if (isLoading)
+                                    {
+                                        <span class="practice-loading-note">Analyzing your answer…</span>
+                                    }
+                                </div>
+
+                            }
+
+                            @if (practiceResult is not null)
+                            {
+                                @if (!string.IsNullOrWhiteSpace(practiceResult.ErrorMessage))
+                                {
+                                    <div class="feedback-error-card">@practiceResult.ErrorMessage</div>
+                                }
+                                else if (practiceResult.IsLimitReached)
+                                {
+                                    <div class="upgrade-prompt-card">
+                                        <p>@practiceResult.UpgradeMessage</p>
+                                        <a class="upgrade-plan-btn" href="/tiers">Upgrade Plan</a>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="feedback-panel">
+                                        @if (!string.IsNullOrWhiteSpace(practiceResult.OverallBand))
+                                        {
+                                            <div class="feedback-band @BandCssClass(practiceResult.OverallBand)">@practiceResult.OverallBand</div>
+                                        }
+                                        @if (practiceResult.Strengths.Count > 0)
+                                        {
+                                            <div class="feedback-tips-label">Strengths</div>
+                                            <ul>
+                                                @foreach (var strength in practiceResult.Strengths)
+                                                {
+                                                    <li>@strength</li>
+                                                }
+                                            </ul>
+                                        }
+                                        @if (practiceResult.Improvements.Count > 0)
+                                        {
+                                            <div class="feedback-tips-label">Improvements</div>
+                                            <ul>
+                                                @foreach (var improvement in practiceResult.Improvements)
+                                                {
+                                                    <li>@improvement</li>
+                                                }
+                                            </ul>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(practiceResult.ModelPhrasing))
+                                        {
+                                            <div class="feedback-tips-label">Try saying it like this</div>
+                                            <p><em>@practiceResult.ModelPhrasing</em></p>
+                                        }
+                                    </div>
+                                    <button class="practice-toggle-btn" style="margin-top:0.6rem;" @onclick="() => ResetPractice(idx)">Try again</button>
+                                }
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="prep-section">
+                    <h2>Practice questions <span class="status-badge @ServiceBadgeClass(InterviewPrepServiceIds.PracticeQuestions)">@ServiceBadgeText(InterviewPrepServiceIds.PracticeQuestions)</span></h2>
+                    <p class="prep-placeholder">@ServicePlaceholderText(InterviewPrepServiceIds.PracticeQuestions)</p>
+                </div>
+            }
+
+            @if (ShouldShowGenerated(InterviewPrepServiceIds.ResumeTalkingPoints, _prep?.ResumeAlignment.Count > 0))
+            {
+                <div class="prep-section">
+                    <h2>Talking points from your resume <span class="ai-badge">AI</span></h2>
+                    <ul style="margin: 0; padding-left: 1.2rem; color: var(--text-dark); font-size: 0.9rem; line-height: 1.6;">
+                        @foreach (var point in _prep!.ResumeAlignment)
+                        {
+                            <li>@point</li>
+                        }
+                    </ul>
+                </div>
+            }
+            else
+            {
+                <div class="prep-section">
+                    <h2>Talking points from your resume <span class="status-badge @ServiceBadgeClass(InterviewPrepServiceIds.ResumeTalkingPoints)">@ServiceBadgeText(InterviewPrepServiceIds.ResumeTalkingPoints)</span></h2>
+                    <p class="prep-placeholder">@ServicePlaceholderText(InterviewPrepServiceIds.ResumeTalkingPoints)</p>
+                </div>
+            }
+
+            @if (ShouldShowGenerated(InterviewPrepServiceIds.InterviewerQuestions, _prep?.InterviewerQuestions.Count > 0))
+            {
+                <div class="prep-section">
+                    <h2>Questions to ask the interviewer <span class="ai-badge">AI</span></h2>
+                    <ol class="interviewer-q-list">
+                        @foreach (var q in _prep!.InterviewerQuestions)
+                        {
+                            <li>@q</li>
+                        }
+                    </ol>
+                </div>
+            }
+            else
+            {
+                <div class="prep-section">
+                    <h2>Questions to ask the interviewer <span class="status-badge @ServiceBadgeClass(InterviewPrepServiceIds.InterviewerQuestions)">@ServiceBadgeText(InterviewPrepServiceIds.InterviewerQuestions)</span></h2>
+                    <p class="prep-placeholder">@ServicePlaceholderText(InterviewPrepServiceIds.InterviewerQuestions)</p>
+                </div>
+            }
+
+            @if (_prep is not null)
+            {
+                <p class="ai-note">AI-generated content. The fit assessment is the model's opinion based on your resume and the JD - not a hiring prediction. Treat all of this as a starting point and verify company-specific facts.</p>
+            }
+
+
+            <div class="prep-actions">
+                <a class="btn-primary" href="/interviews/new">+ Start another interview</a>
+                <a class="btn-secondary" href="/dashboard">Back to dashboard</a>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
+    private int _customerId;
+    private InterviewRequest? _request;
+    private InterviewPrepResult? _prep;
+    private IReadOnlyList<Transaction> _transactions = Array.Empty<Transaction>();
+    private bool _loading = true;
+
+    // Per-question practice state
+    private Dictionary<int, bool> _practiceExpanded = new();
+    private Dictionary<int, string> _practiceAnswers = new();
+    private Dictionary<int, bool> _practiceLoading = new();
+    private Dictionary<int, PracticeAnswerFeedbackResult?> _practiceResults = new();
+    private bool _speechSupported = true;
+    private int _recordingIndex = -1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _customerId = await GetCurrentCustomerIdAsync();
+            _request = await InterviewRequests.GetByIdAsync(Id, _customerId);
+            if (_request is not null)
+            {
+                _transactions = await Transactions.GetByInterviewRequestIdAsync(Id);
+                try
+                {
+                    _prep = await PrepResults.GetByRequestIdAsync(Id);
+                }
+                catch
+                {
+                    _prep = null;
+                }
+            }
+        }
+        catch
+        {
+            _request = null;
+            _prep = null;
+            _transactions = Array.Empty<Transaction>();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void TogglePractice(int index)
+    {
+        _practiceExpanded[index] = !(_practiceExpanded.TryGetValue(index, out var current) && current);
+    }
+
+    private void ResetPractice(int index)
+    {
+        _practiceResults.Remove(index);
+        _practiceAnswers.Remove(index);
+        _practiceExpanded[index] = true;
+    }
+
+    private async Task SubmitPracticeAnswerAsync(int index)
+    {
+        _practiceLoading[index] = true;
+        StateHasChanged();
+
+        try
+        {
+            var (feedbackService, tierName) = await ServiceUsage.GetServiceAvailabilityAsync(
+                _customerId,
+                InterviewPrepServiceIds.PracticeAnswerFeedback);
+            if (feedbackService is null || !feedbackService.CanRequestNow)
+            {
+                _practiceResults[index] = new PracticeAnswerFeedbackResult
+                {
+                    IsLimitReached = true,
+                    UpgradeMessage = "You've used all your feedback sessions this month. Upgrade your plan to keep practicing."
+                };
+                _practiceExpanded[index] = false;
+                return;
+            }
+
+            var tailoredQuestion = _prep!.TailoredQuestions[index];
+            var question = tailoredQuestion.Question;
+            var answer = GetAnswer(index);
+            var resumeText = _request is not null
+                ? ResumeExtractor.Extract(_request.ResumeFilename, _request.ResumeData)
+                : string.Empty;
+            var feedbackResult = await AnswerFeedbackService.GenerateFeedbackAsync(
+                _customerId,
+                question,
+                answer,
+                companyName: _request?.CompanyName,
+                jobTitle: _request?.JobTitle,
+                jobDescription: _request?.JobDescription,
+                resumeText: resumeText,
+                questionType: tailoredQuestion.Type,
+                questionReason: tailoredQuestion.Why);
+            var savedAttempt = new PracticeAnswerFeedbackAttempt
+            {
+                CustomerId = _customerId,
+                InterviewRequestId = Id,
+                QuestionIndex = index,
+                QuestionText = question,
+                AnswerText = answer,
+                OverallBand = feedbackResult.OverallBand,
+                Strengths = feedbackResult.Strengths,
+                Improvements = feedbackResult.Improvements,
+                ModelPhrasing = feedbackResult.ModelPhrasing,
+                ServiceId = InterviewPrepServiceIds.PracticeAnswerFeedback,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            try
+            {
+                await PracticeFeedbackAttempts.SaveAsync(savedAttempt);
+                await Transactions.CreateBatchAsync(
+                [
+                    new Transaction
+                    {
+                        CustomerId = _customerId,
+                        ServiceOrProductId = InterviewPrepServiceIds.PracticeAnswerFeedback,
+                        InterviewRequestId = Id,
+                        TransactionDate = DateTime.UtcNow,
+                        QuantityUsed = 1,
+                        ValueAtTime = feedbackService.Value,
+                        TierAtTime = tierName
+                    }
+                ]);
+            }
+            catch
+            {
+                if (!string.IsNullOrWhiteSpace(savedAttempt.Id))
+                {
+                    try
+                    {
+                        await PracticeFeedbackAttempts.DeleteAsync(savedAttempt.Id, _customerId);
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                _practiceResults[index] = new PracticeAnswerFeedbackResult
+                {
+                    ErrorMessage = "We couldn't save your feedback attempt. Please try again."
+                };
+                _practiceExpanded[index] = false;
+                return;
+            }
+
+            _practiceResults[index] = feedbackResult;
+            _practiceExpanded[index] = false;
+        }
+        finally
+        {
+            _practiceLoading[index] = false;
+        }
+    }
+
+    private string GetAnswer(int index) =>
+        _practiceAnswers.TryGetValue(index, out var answer) ? answer : string.Empty;
+
+    private void SetAnswer(int index, string value) => _practiceAnswers[index] = value;
+
+    private static string BandCssClass(string overallBand) => overallBand?.Trim().ToLowerInvariant() switch
+    {
+        "needs work" => "band-needswork",
+        "ok" => "band-ok",
+        "strong" => "band-strong",
+        "excellent" => "band-excellent",
+        _ => string.Empty
+    };
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+
+    {
+
+        if (firstRender)
+
+        {
+
+            try
+
+            {
+
+                _speechSupported = await JS.InvokeAsync<bool>("eval",
+
+                    "'SpeechRecognition' in window || 'webkitSpeechRecognition' in window");
+
+            }
+
+            catch
+
+            {
+
+                _speechSupported = false;
+
+            }
+
+            StateHasChanged();
+
+        }
+
+    }
+
+    // Toggle speech recording on or off for specific question 
+    private async Task ToggleSpeechAsync(int index)
+
+    {
+
+        if (_recordingIndex == index)
+
+        {
+
+            await JS.InvokeVoidAsync("stopSpeechRecognition");
+
+            _recordingIndex = -1;
+
+        }
+
+        else
+
+        {
+
+            _recordingIndex = index;
+
+            StateHasChanged();
+
+            var result = await JS.InvokeAsync<string>("startSpeechRecognition",
+
+                $"practice-textarea-{index}");
+
+            if (!string.IsNullOrEmpty(result))
+
+            {
+
+                var current = GetAnswer(index);
+
+                SetAnswer(index, (current + " " + result).Trim());
+
+            }
+
+            _recordingIndex = -1;
+
+        }
+
+        StateHasChanged();
+
+    }
+
+
+
+    // Map question type string to correct CSS class 
+    private static string QuestionTypeClass(string type)
+        => type?.Trim().ToLowerInvariant() switch
+        {
+            "behavioral" => "question-type-behavioral",
+            "technical" => "question-type-technical",
+            "case" => "question-type-case",
+            _ => "question-type-other"
+        };
+
+    private bool ShouldShowGenerated(int serviceId, bool? hasGeneratedContent)
+        => WasServiceSelected(serviceId) && hasGeneratedContent == true;
+
+    private bool WasServiceSelected(int serviceId)
+    {
+        var prepSelectedIds = _prep?.SelectedServiceIds;
+        if (prepSelectedIds is { Count: > 0 })
+        {
+            return prepSelectedIds.Contains(serviceId);
+        }
+
+        if (_transactions.Count == 0)
+        {
+            return true;
+        }
+
+        return _transactions.Any(transaction => transaction.ServiceOrProductId == serviceId);
+    }
+
+    private string ServiceBadgeClass(int serviceId)
+        => WasServiceSelected(serviceId) ? "status-badge-pending" : "status-badge-locked";
+
+    private string ServiceBadgeText(int serviceId)
+        => WasServiceSelected(serviceId) ? "Pending" : "Locked";
+
+    private string ServicePlaceholderText(int serviceId)
+    {
+        if (!WasServiceSelected(serviceId))
+        {
+            return "This section was not selected for this interview request.";
+        }
+
+        return _prep is null
+            ? "This selected section has not been generated yet. It will appear here once AI output is available."
+            : "This selected section did not return content. Try starting another interview request with more role or resume detail.";
+    }
+
+    private async Task<int> GetCurrentCustomerIdAsync()
+    {
+        var authState = await AuthenticationStateTask;
+        var rawId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(rawId)
+            || !int.TryParse(rawId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var customerId))
+        {
+            throw new InvalidOperationException("Could not determine the current customer.");
+        }
+        return customerId;
+    }
+
+    private static string GetFileIcon(string fileName)
+    {
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        return extension switch
+        {
+            ".pdf" => "📄",
+            ".docx" or ".doc" => "📝",
+            ".txt" => "📃",
+            _ => "📎"
+        };
+    }
+
+    // Get the first letter of company name for logo
+    private static string CompanyInitial(string companyName)
+        => string.IsNullOrWhiteSpace(companyName) ? "?" : companyName.Trim()[..1].ToUpperInvariant();
+
+    private static string LogoUrl(string companyName)
+    {
+        var domain = InferDomain(companyName);
+        return string.IsNullOrEmpty(domain) ? string.Empty : $"https://www.google.com/s2/favicons?sz=128&domain={domain}";
+    }
+
+    // Infer a .com domain from the company name for favicon lookup
+    private static string InferDomain(string companyName)
+    {
+        if (string.IsNullOrWhiteSpace(companyName))
+        {
+            return string.Empty;
+        }
+        var slug = new string(companyName.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+        return string.IsNullOrEmpty(slug) ? string.Empty : $"{slug}.com";
+    }
+}
+<script>
+
+    let _recognition = null;
+
+    window.startSpeechRecognition = (textareaId) => {
+
+        return new Promise((resolve) => {
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+            if (!SpeechRecognition) { resolve(''); return; }
+
+            _recognition = new SpeechRecognition();
+
+            _recognition.continuous = true;
+
+            _recognition.interimResults = true;
+
+            _recognition.lang = 'en-US';
+
+            let finalTranscript = '';
+
+            _recognition.onresult = (event) => {
+
+                let interim = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+
+                    if (event.results[i].isFinal) {
+
+                        finalTranscript += event.results[i][0].transcript + ' ';
+
+                    } else {
+
+                        interim += event.results[i][0].transcript;
+
+                    }
+
+                }
+
+                const textarea = document.getElementById(textareaId);
+
+                if (textarea) textarea.value = finalTranscript + interim;
+
+            };
+
+            _recognition.onend = () => resolve(finalTranscript.trim());
+
+            _recognition.onerror = () => resolve(finalTranscript.trim());
+
+            _recognition.start();
+
+        });
+
+    };
+
+    window.stopSpeechRecognition = () => {
+
+        if (_recognition) { _recognition.stop(); _recognition = null; }
+
+    };
+</script>
+
+
+
+

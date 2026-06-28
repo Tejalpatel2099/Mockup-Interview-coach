@@ -1,0 +1,1037 @@
+@page "/admin/services"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using System.Globalization
+@using MockUp.Components.Layout
+@using MockUp.Models
+@using MockUp.Services
+@layout AdminLayout
+@inject ServiceOrProductRepository ServiceRepo
+@inject MySqlSubscriptionTierService TierService
+@inject MySqlServiceCatalogAdminService CatalogAdminService
+
+<PageTitle>Services - MockUp Admin</PageTitle>
+
+<style>
+    /* Lo-Fi Study tweaks for AdminServices (shell from AdminLayout) */
+    .badge-active,
+    .badge-inactive {
+        display: inline-block;
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border: 1px solid transparent;
+    }
+
+    .badge-active {
+        background: rgba(181, 201, 154, 0.42);
+        color: var(--lf-matcha-deep);
+        border-color: rgba(95, 122, 60, 0.4);
+    }
+
+    .badge-inactive {
+        background: rgba(255, 255, 255, 0.55);
+        color: var(--lf-muted);
+        border-color: var(--lf-divider);
+    }
+
+    /* Inline edit buttons */
+    .btn-edit,
+    .btn-apply,
+    .btn-activate,
+    .btn-deactivate,
+    .btn-cancel {
+        padding: 0.45rem 0.9rem;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+    }
+
+    .btn-edit {
+        border: 1px solid rgba(139, 74, 31, 0.28);
+        background: rgba(245, 214, 191, 0.32);
+        color: var(--lf-peach-deep);
+    }
+
+        .btn-edit:hover {
+        }
+
+    .btn-apply {
+        border: none;
+        background: var(--lf-peach-deep);
+        color: #FFFFFF;
+        box-shadow: 0 4px 14px rgba(139, 74, 31, 0.24);
+    }
+
+        .btn-apply:hover {
+        }
+
+    .btn-activate {
+        border: 1px solid rgba(95, 122, 60, 0.4);
+        background: rgba(181, 201, 154, 0.32);
+        color: var(--lf-matcha-deep);
+    }
+
+        .btn-activate:hover {
+        }
+
+    .btn-deactivate {
+        border: 1px solid rgba(161, 72, 86, 0.4);
+        background: rgba(232, 180, 184, 0.28);
+        color: var(--lf-rose-deep);
+    }
+
+        .btn-deactivate:hover {
+        }
+
+    .btn-cancel {
+        border: 1px solid var(--lf-divider);
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--lf-text);
+    }
+
+        .btn-cancel:hover {
+        }
+
+    .btn-edit:disabled,
+    .btn-apply:disabled,
+    .btn-activate:disabled,
+    .btn-deactivate:disabled,
+    .btn-cancel:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    .row-inactive td {
+        opacity: 0.55;
+    }
+
+    /* Confirmation modal */
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(75, 62, 115, 0.35);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+
+    .modal-card {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.75rem 2rem;
+        max-width: 420px;
+        width: 90%;
+        box-shadow: 0 20px 50px rgba(75, 62, 115, 0.22);
+    }
+
+        .modal-card h3 {
+            font-family: var(--lf-font-heading);
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.55rem;
+        }
+
+        .modal-card p {
+            font-size: 1rem;
+            font-style: italic;
+            color: var(--lf-text-soft);
+            margin-bottom: 1.5rem;
+            line-height: 1.55;
+        }
+
+    .modal-actions {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: flex-end;
+    }
+
+    .modal-card .btn-cancel {
+        padding: 0.55rem 1.2rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.6);
+        font-family: var(--lf-font-heading);
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: var(--lf-text);
+        cursor: pointer;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .modal-card .btn-cancel:hover {
+        }
+
+    .btn-confirm-deactivate {
+        padding: 0.55rem 1.2rem;
+        border: none;
+        border-radius: 10px;
+        background: var(--lf-rose-deep);
+        color: #FFFFFF;
+        font-family: var(--lf-font-heading);
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s;
+        box-shadow: 0 4px 14px rgba(161, 72, 86, 0.24);
+    }
+
+        .btn-confirm-deactivate:hover {
+        }
+
+        .btn-confirm-deactivate:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+    /* Editing row */
+    .row-editing td {
+        background: rgba(245, 214, 191, 0.18);
+        vertical-align: top;
+    }
+
+    .service-summary {
+        font-size: 0.92rem;
+        color: var(--lf-text-soft);
+        font-style: italic;
+        margin-top: 0.4rem;
+        line-height: 1.5;
+    }
+
+    .service-required {
+        margin-top: 0.4rem;
+        font-size: 0.82rem;
+        color: var(--lf-text-soft);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        align-items: center;
+    }
+
+    .service-required strong {
+        font-family: var(--lf-font-heading);
+        color: var(--lf-text);
+        font-weight: 600;
+    }
+
+    .service-required-label {
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        color: var(--lf-text-soft);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    /* Edit form inputs */
+    .admin-edit-input,
+    .admin-edit-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+        font-size: 0.98rem;
+        padding: 0.65rem 0.85rem;
+        transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+        .admin-edit-input:focus,
+        .admin-edit-textarea:focus {
+            outline: none;
+            border-color: var(--lf-peach-deep);
+            box-shadow: 0 0 0 3px rgba(139, 74, 31, 0.18);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+    .admin-edit-textarea {
+        resize: vertical;
+        min-height: 82px;
+        line-height: 1.5;
+    }
+
+    .admin-edit-note {
+        display: block;
+        margin-top: 0.4rem;
+        font-size: 0.85rem;
+        font-style: italic;
+        color: var(--lf-text-soft);
+    }
+
+    .admin-checkbox-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-family: var(--lf-font-heading);
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.5rem;
+    }
+
+        .admin-checkbox-row input {
+            width: 1rem;
+            height: 1rem;
+            accent-color: var(--lf-peach-deep);
+        }
+
+    .edit-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .admin-edit-panel {
+        padding: 0.25rem 0 0.1rem;
+    }
+
+    .admin-edit-details {
+        padding-top: 1rem;
+        border-top: 1px dashed var(--lf-divider);
+        margin-top: 0.9rem;
+    }
+
+    .admin-edit-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.9rem;
+    }
+
+    .admin-edit-field label {
+        display: block;
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.4rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .admin-edit-preview {
+        margin-top: 0.9rem;
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        background: rgba(245, 214, 191, 0.32);
+        border: 1px solid rgba(139, 74, 31, 0.22);
+        font-size: 0.95rem;
+        color: var(--lf-peach-deep);
+        font-style: italic;
+    }
+
+    /* Alerts */
+    .alert-error,
+    .alert-success {
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        font-style: italic;
+        margin-bottom: 1rem;
+    }
+
+    .alert-error {
+        background: rgba(232, 180, 184, 0.32);
+        border: 1px solid rgba(161, 72, 86, 0.32);
+        color: var(--lf-rose-deep);
+    }
+
+    .alert-success {
+        background: rgba(181, 201, 154, 0.32);
+        border: 1px solid rgba(95, 122, 60, 0.32);
+        color: var(--lf-matcha-deep);
+    }
+
+    .loading-row td {
+        text-align: center;
+        color: var(--lf-text-soft);
+        font-style: italic;
+        padding: 1.5rem;
+    }
+
+    .service-limit-summary {
+        font-size: 0.85rem;
+        font-style: italic;
+        color: var(--lf-text-soft);
+        line-height: 1.5;
+        margin-top: 0.4rem;
+    }
+
+    @@media (max-width: 1100px) {
+        .admin-edit-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 860px) {
+        .admin-edit-panel {
+            min-width: 0;
+        }
+
+        .edit-actions {
+            justify-content: flex-start;
+        }
+    }
+</style>
+
+<div class="admin-header">
+    <h1>Services</h1>
+    <p>Manage the catalog of services available to customers.</p>
+</div>
+
+@if (_successMessage is not null)
+{
+    <div class="alert-success">@_successMessage</div>
+}
+
+@if (_errorMessage is not null)
+{
+    <div class="alert-error">@_errorMessage</div>
+}
+
+<section class="admin-section">
+    @if (_isLoading)
+    {
+        <table class="admin-table">
+            <tbody>
+                <tr class="loading-row">
+                    <td colspan="5">Loading services...</td>
+                </tr>
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Value/Cost</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (_services.Count == 0)
+                {
+                    <tr class="admin-empty-row">
+                        <td colspan="5">No services found. Run the migration script to seed data.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var service in _services)
+                    {
+                        if (IsEditing(service.Id))
+                        {
+                            var draft = _editDraft!;
+
+                            <tr class="@GetRowCssClass(service)">
+                                <td>
+                                    <div class="admin-edit-panel">
+                                        <label class="admin-edit-field">
+                                            <span class="service-required-label">Name</span>
+                                            <input id="@($"service-name-{service.Id}")"
+                                                   class="admin-edit-input"
+                                                   @bind="draft.Name" />
+                                        </label>
+
+                                        <label class="admin-edit-field" style="display:block; margin-top:0.75rem;">
+                                            <span class="service-required-label">Description</span>
+                                            <textarea id="@($"service-description-{service.Id}")"
+                                                      class="admin-edit-textarea"
+                                                      rows="3"
+                                                      @bind="draft.Description"></textarea>
+                                        </label>
+                                    </div>
+                                </td>
+                                <td>
+                                    <label class="admin-edit-field">
+                                        <span class="service-required-label">Category</span>
+                                        <input id="@($"service-category-{service.Id}")"
+                                               class="admin-edit-input"
+                                               @bind="draft.Category" />
+                                    </label>
+                                </td>
+                                <td>
+                                    <label class="admin-edit-field">
+                                        <span class="service-required-label">Value/cost</span>
+                                        <input id="@($"service-value-{service.Id}")"
+                                               class="admin-edit-input"
+                                               type="number"
+                                               step="0.01"
+                                               @bind="draft.Value" />
+                                    </label>
+                                </td>
+                                <td>
+                                    @if (service.IsAvailable)
+                                    {
+                                        <span class="badge-active">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-inactive">Inactive</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="edit-actions">
+                                        <button id="@($"apply-service-{service.Id}")"
+                                                type="button"
+                                                class="btn-apply"
+                                                disabled="@_isSaving"
+                                                @onclick="ApplyEditAsync">
+                                            @(_isSaving ? "Saving..." : "Apply")
+                                        </button>
+                                        <button id="@($"cancel-service-{service.Id}")"
+                                                type="button"
+                                                class="btn-cancel"
+                                                disabled="@_isSaving"
+                                                @onclick="CancelEdit">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="@GetRowCssClass(service)">
+                                <td colspan="5">
+                                    <div class="admin-edit-details">
+                                        <div class="admin-edit-grid">
+                                            <label class="admin-edit-field">
+                                                <span class="service-required-label">Free tier quantity</span>
+                                                <input id="@($"service-free-limit-{service.Id}")"
+                                                       class="admin-edit-input"
+                                                       type="number"
+                                                       step="1"
+                                                       @bind="draft.FreeLimit" />
+                                                <span class="admin-edit-note">-1 = unlimited</span>
+                                            </label>
+
+                                            <label class="admin-edit-field">
+                                                <span class="service-required-label">Limited tier quantity</span>
+                                                <input id="@($"service-limited-limit-{service.Id}")"
+                                                       class="admin-edit-input"
+                                                       type="number"
+                                                       step="1"
+                                                       @bind="draft.LimitedLimit" />
+                                                <span class="admin-edit-note">-1 = unlimited</span>
+                                            </label>
+
+                                            <label class="admin-edit-field">
+                                                <span class="service-required-label">Premium tier quantity</span>
+                                                <input id="@($"service-premium-limit-{service.Id}")"
+                                                       class="admin-edit-input"
+                                                       type="number"
+                                                       step="1"
+                                                       @bind="draft.PremiumLimit" />
+                                                <span class="admin-edit-note">-1 = unlimited</span>
+                                            </label>
+                                        </div>
+
+                                        <div class="admin-edit-preview">
+                                            Required tier preview: <span class="admin-tier-pill">@GetDraftRequiredTierLabel()</span>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            <tr class="@GetRowCssClass(service)">
+                                <td>
+                                    <strong>@service.Name</strong>
+                                    <div class="service-summary">@service.Description</div>
+                                    <div class="service-limit-summary">@GetLimitSummary(service.Id)</div>
+                                </td>
+                                <td>@service.Category</td>
+                                <td>@service.Value.ToString("C", CultureInfo.CurrentCulture)</td>
+                                <td>
+                                    @if (service.IsAvailable)
+                                    {
+                                        <span class="badge-active">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-inactive">Inactive</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="edit-actions">
+                                        <button id="@($"edit-service-{service.Id}")"
+                                                class="btn-edit"
+                                                type="button"
+                                                disabled="@(_isSaving || IsAnotherRowEditing(service.Id))"
+                                                @onclick="() => BeginEdit(service)">
+                                            Edit
+                                        </button>
+
+                                        <button id="@GetStatusButtonId(service)"
+                                                class="@GetStatusButtonClass(service)"
+                                                type="button"
+                                                disabled="@(_isSaving || IsAnotherRowEditing(service.Id))"
+                                                @onclick="() => AskStatusChange(service, !service.IsAvailable)">
+                                            @GetStatusButtonLabel(service)
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@if (_confirmingService is not null)
+{
+    <div class="modal-overlay">
+        <div class="modal-card">
+            <h3>@GetStatusModalTitle()</h3>
+            <p>@GetStatusModalMessage()</p>
+            <div class="modal-actions">
+                <button class="btn-cancel" disabled="@_isSaving" @onclick="CancelConfirm">Cancel</button>
+                <button class="btn-confirm-deactivate" disabled="@_isSaving" @onclick="ConfirmStatusChangeAsync">
+                    @(_isSaving ? GetStatusSavingText(_confirmingServiceTargetIsAvailable == true) : GetStatusConfirmText())
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private sealed record ServiceTierLimits(int FreeLimit, int LimitedLimit, int PremiumLimit)
+    {
+        public int RequiredTierId => FreeLimit != 0 ? 1 : LimitedLimit != 0 ? 2 : PremiumLimit != 0 ? 3 : 0;
+    }
+
+    private sealed class ServiceEditorDraft
+    {
+        public int ServiceId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string Value { get; set; } = string.Empty;
+        public string FreeLimit { get; set; } = string.Empty;
+        public string LimitedLimit { get; set; } = string.Empty;
+        public string PremiumLimit { get; set; } = string.Empty;
+    }
+
+    private IReadOnlyList<ServiceOrProduct> _services = [];
+    private IReadOnlyList<SubscriptionTier> _tiers = [];
+    private Dictionary<int, ServiceTierLimits> _limitsByServiceId = new();
+    private Dictionary<int, string> _tierNamesById = new();
+    private ServiceOrProduct? _confirmingService;
+    private bool? _confirmingServiceTargetIsAvailable;
+    private ServiceEditorDraft? _editDraft;
+    private int? _editingServiceId;
+    private bool _isLoading = true;
+    private bool _isSaving;
+    private string? _errorMessage;
+    private string? _successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadCatalogAsync();
+    }
+
+    private async Task ReloadCatalogAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            var servicesTask = ServiceRepo.GetAllAsync();
+            var tiersTask = TierService.GetAllAsync();
+
+            await Task.WhenAll(servicesTask, tiersTask);
+
+            _services = await servicesTask;
+            _tiers = await tiersTask;
+            RebuildTierLookups();
+        }
+        catch
+        {
+            _errorMessage = "The service catalog could not be loaded right now.";
+            _services = [];
+            _tiers = [];
+            _limitsByServiceId = new();
+            _tierNamesById = new();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void RebuildTierLookups()
+    {
+        _tierNamesById = _tiers.ToDictionary(tier => tier.Id, tier => tier.Name);
+
+        var freeTier = _tiers.FirstOrDefault(tier => tier.Id == 1);
+        var limitedTier = _tiers.FirstOrDefault(tier => tier.Id == 2);
+        var premiumTier = _tiers.FirstOrDefault(tier => tier.Id == 3);
+
+        _limitsByServiceId = _services.ToDictionary(
+            service => service.Id,
+            service => new ServiceTierLimits(
+                freeTier?.GetMonthlyLimitForService(service.Id) ?? 0,
+                limitedTier?.GetMonthlyLimitForService(service.Id) ?? 0,
+                premiumTier?.GetMonthlyLimitForService(service.Id) ?? 0));
+    }
+
+    private void BeginEdit(ServiceOrProduct service)
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _errorMessage = null;
+        _successMessage = null;
+        _confirmingService = null;
+        _confirmingServiceTargetIsAvailable = null;
+        _editingServiceId = service.Id;
+
+        var limits = GetLimitsForService(service.Id);
+        _editDraft = new ServiceEditorDraft
+        {
+            ServiceId = service.Id,
+            Name = service.Name,
+            Description = service.Description,
+            Category = service.Category,
+            Value = service.Value.ToString(CultureInfo.InvariantCulture),
+            FreeLimit = limits.FreeLimit.ToString(CultureInfo.InvariantCulture),
+            LimitedLimit = limits.LimitedLimit.ToString(CultureInfo.InvariantCulture),
+            PremiumLimit = limits.PremiumLimit.ToString(CultureInfo.InvariantCulture)
+        };
+    }
+
+    private void CancelEdit()
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _editDraft = null;
+        _editingServiceId = null;
+        _errorMessage = null;
+        _successMessage = null;
+        _confirmingServiceTargetIsAvailable = null;
+    }
+
+    private bool IsEditing(int serviceId)
+        => _editingServiceId == serviceId && _editDraft is not null;
+
+    private bool IsAnotherRowEditing(int serviceId)
+        => _editingServiceId is not null && _editingServiceId != serviceId;
+
+    private void AskStatusChange(ServiceOrProduct service, bool isAvailable)
+    {
+        if (_isSaving || IsAnotherRowEditing(service.Id))
+        {
+            return;
+        }
+
+        _errorMessage = null;
+        _successMessage = null;
+        _confirmingService = service;
+        _confirmingServiceTargetIsAvailable = isAvailable;
+    }
+
+    private void CancelConfirm()
+    {
+        _confirmingService = null;
+        _confirmingServiceTargetIsAvailable = null;
+    }
+
+    private async Task ConfirmStatusChangeAsync()
+    {
+        if (_confirmingService is null)
+        {
+            return;
+        }
+
+        var targetIsAvailable = _confirmingServiceTargetIsAvailable == true;
+        var actionVerb = GetStatusActionVerb(targetIsAvailable);
+
+        _isSaving = true;
+        _errorMessage = null;
+        _successMessage = null;
+
+        try
+        {
+            var success = await ServiceRepo.SetAvailableAsync(_confirmingService.Id, targetIsAvailable);
+            if (success)
+            {
+                await ReloadCatalogAsync();
+                _confirmingService = null;
+                _confirmingServiceTargetIsAvailable = null;
+            }
+            else
+            {
+                _errorMessage = $"Could not {actionVerb} \"{_confirmingService.Name}\". The service may no longer exist.";
+                _confirmingService = null;
+                _confirmingServiceTargetIsAvailable = null;
+            }
+        }
+        catch
+        {
+            _errorMessage = $"An error occurred while {GetStatusActionGerund(targetIsAvailable)} \"{_confirmingService?.Name}\". The service remains {GetStatusOppositeStateLabel(targetIsAvailable)}.";
+            _confirmingService = null;
+            _confirmingServiceTargetIsAvailable = null;
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task ApplyEditAsync()
+    {
+        if (_editDraft is null || _isSaving)
+        {
+            return;
+        }
+
+        _errorMessage = null;
+        _successMessage = null;
+
+        if (!TryBuildUpdateRequest(_editDraft, out var request, out var validationError))
+        {
+            _errorMessage = validationError;
+            return;
+        }
+
+        _isSaving = true;
+
+        try
+        {
+            var saved = await CatalogAdminService.UpdateAsync(request);
+            if (!saved)
+            {
+                _errorMessage = $"Could not save changes for \"{request.Name}\" because the service no longer exists.";
+                return;
+            }
+
+            await ReloadCatalogAsync();
+            _successMessage = $"Updated \"{request.Name}\" successfully.";
+            _editDraft = null;
+            _editingServiceId = null;
+        }
+        catch
+        {
+            var draftName = _editDraft?.Name ?? "the service";
+            _errorMessage = $"An error occurred while saving \"{draftName}\". No changes were saved.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private bool TryBuildUpdateRequest(
+        ServiceEditorDraft draft,
+        out AdminServiceUpdateRequest request,
+        out string validationError)
+    {
+        request = new AdminServiceUpdateRequest();
+        validationError = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(draft.Name))
+        {
+            validationError = "Service name is required.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(draft.Description))
+        {
+            validationError = "Service description is required.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(draft.Category))
+        {
+            validationError = "Service category is required.";
+            return false;
+        }
+
+        if (!TryParseDecimal(draft.Value, out var value) || value < 0)
+        {
+            validationError = "Value/cost must be zero or greater.";
+            return false;
+        }
+
+        if (!TryParseTierLimit(draft.FreeLimit, out var freeLimit) ||
+            !TryParseTierLimit(draft.LimitedLimit, out var limitedLimit) ||
+            !TryParseTierLimit(draft.PremiumLimit, out var premiumLimit))
+        {
+            validationError = "Tier quantities must be whole numbers.";
+            return false;
+        }
+
+        if (freeLimit < -1 || limitedLimit < -1 || premiumLimit < -1)
+        {
+            validationError = "Tier quantities must be -1 or greater.";
+            return false;
+        }
+
+        var requiredTierId = GetRequiredTierId(freeLimit, limitedLimit, premiumLimit);
+        if (requiredTierId == 0)
+        {
+            validationError = "At least one tier quantity must be greater than zero or unlimited.";
+            return false;
+        }
+
+        request = new AdminServiceUpdateRequest
+        {
+            ServiceId = draft.ServiceId,
+            Name = draft.Name.Trim(),
+            Description = draft.Description.Trim(),
+            Category = draft.Category.Trim(),
+            Value = value,
+            FreeLimit = freeLimit,
+            LimitedLimit = limitedLimit,
+            PremiumLimit = premiumLimit
+        };
+
+        return true;
+    }
+
+    private string GetDraftRequiredTierLabel()
+    {
+        if (_editDraft is null)
+        {
+            return "Not set";
+        }
+
+        if (!TryParseTierLimit(_editDraft.FreeLimit, out var freeLimit) ||
+            !TryParseTierLimit(_editDraft.LimitedLimit, out var limitedLimit) ||
+            !TryParseTierLimit(_editDraft.PremiumLimit, out var premiumLimit))
+        {
+            return "Invalid";
+        }
+
+        var requiredTierId = GetRequiredTierId(freeLimit, limitedLimit, premiumLimit);
+        return GetRequiredTierName(requiredTierId);
+    }
+
+    private string GetRequiredTierName(int requiredTierId)
+    {
+        return requiredTierId switch
+        {
+            1 => GetTierName(1),
+            2 => GetTierName(2),
+            3 => GetTierName(3),
+            _ => "Not set"
+        };
+    }
+
+    private string GetTierName(int tierId)
+        => _tierNamesById.TryGetValue(tierId, out var name)
+            ? name
+            : tierId switch
+            {
+                1 => "Free",
+                2 => "Limited",
+                3 => "Premium",
+                _ => "Unknown"
+            };
+
+    private string GetStatusButtonId(ServiceOrProduct service)
+        => service.IsAvailable ? $"deactivate-service-{service.Id}" : $"activate-service-{service.Id}";
+
+    private string GetStatusButtonClass(ServiceOrProduct service)
+        => service.IsAvailable ? "btn-deactivate" : "btn-activate";
+
+    private string GetStatusButtonLabel(ServiceOrProduct service)
+        => service.IsAvailable ? "Deactivate" : "Activate";
+
+    private string GetStatusModalTitle()
+        => _confirmingServiceTargetIsAvailable == true
+            ? $"Activate \"{_confirmingService?.Name}\"?"
+            : $"Deactivate \"{_confirmingService?.Name}\"?";
+
+    private string GetStatusModalMessage()
+        => _confirmingServiceTargetIsAvailable == true
+            ? "This will make the service available to customers immediately"
+            : "This will hide the service from customers immediately. Existing transactions are not affected";
+
+    private string GetStatusConfirmText()
+        => _confirmingServiceTargetIsAvailable == true
+            ? "Yes, activate"
+            : "Yes, deactivate";
+
+    private static string GetStatusActionVerb(bool isAvailable)
+        => isAvailable ? "activate" : "deactivate";
+
+    private static string GetStatusActionGerund(bool isAvailable)
+        => isAvailable ? "activating" : "deactivating";
+
+    private static string GetStatusSavingText(bool isAvailable)
+        => isAvailable ? "Activating…" : "Deactivating…";
+
+    private static string GetStatusOppositeStateLabel(bool isAvailable)
+        => isAvailable ? "inactive" : "active";
+
+    private string GetLimitSummary(int serviceId)
+    {
+        var limits = GetLimitsForService(serviceId);
+        return $"Free: {FormatLimit(limits.FreeLimit)} | Limited: {FormatLimit(limits.LimitedLimit)} | Premium: {FormatLimit(limits.PremiumLimit)}";
+    }
+
+    private ServiceTierLimits GetLimitsForService(int serviceId)
+        => _limitsByServiceId.TryGetValue(serviceId, out var limits)
+            ? limits
+            : new ServiceTierLimits(0, 0, 0);
+
+    private string GetRowCssClass(ServiceOrProduct service)
+    {
+        var classes = new List<string>();
+        if (!service.IsAvailable)
+        {
+            classes.Add("row-inactive");
+        }
+
+        if (IsEditing(service.Id))
+        {
+            classes.Add("row-editing");
+        }
+
+        return string.Join(' ', classes);
+    }
+
+    private static int GetRequiredTierId(int freeLimit, int limitedLimit, int premiumLimit)
+        => freeLimit != 0 ? 1 : limitedLimit != 0 ? 2 : premiumLimit != 0 ? 3 : 0;
+
+    private static string FormatLimit(int limit)
+        => limit == -1 ? "Unlimited" : limit.ToString(CultureInfo.InvariantCulture);
+
+    private static bool TryParseTierLimit(string rawValue, out int limit)
+    {
+        rawValue = rawValue.Trim();
+        return int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out limit)
+            || int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.CurrentCulture, out limit);
+    }
+
+    private static bool TryParseDecimal(string rawValue, out decimal value)
+    {
+        rawValue = rawValue.Trim();
+        return decimal.TryParse(rawValue, NumberStyles.Number, CultureInfo.InvariantCulture, out value)
+            || decimal.TryParse(rawValue, NumberStyles.Number, CultureInfo.CurrentCulture, out value);
+    }
+}

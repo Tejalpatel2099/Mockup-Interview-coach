@@ -1,0 +1,22 @@
+﻿@inject NavigationManager Navigation
+
+@code {
+    // Redirects users to login page if not authenticated
+    private bool _navigated;
+
+    // Constructs login URL and navigates to it
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender || _navigated)
+        {
+            return;
+        }
+
+        _navigated = true;
+        var returnUrl = new Uri(Navigation.Uri).PathAndQuery;
+        // Login URL with error message
+        var loginUrl = $"/login?error=sign_in_required&returnUrl={Uri.EscapeDataString(returnUrl)}";
+
+        Navigation.NavigateTo(loginUrl, forceLoad: true, replace: true);
+    }
+}

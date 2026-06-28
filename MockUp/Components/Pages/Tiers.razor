@@ -1,0 +1,1075 @@
+﻿@page "/tiers"
+@page "/profile/tiers"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@using System.Globalization
+@using MockUp.Components.Layout
+@using MockUp.Models
+@implements IDisposable
+@layout LandingLayout
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject MySqlSubscriptionTierService TierService
+@inject CustomerTierService CustomerTierService
+@inject ServiceOrProductRepository ServiceRepo
+@inject NavigationManager Navigation
+@inject CustomerProfileService ProfileService
+
+<PageTitle>Choose Your Plan - MockUp</PageTitle>
+
+<style>
+    /* Full page (Lo-Fi Study) */
+    .tier-page {
+        min-height: 100vh;
+        padding: 2.25rem 1rem 3rem;
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+    }
+
+    .tier-shell {
+        max-width: 1180px;
+        margin: 0 auto;
+    }
+
+    .tier-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        align-items: flex-start;
+        margin-bottom: 1.5rem;
+    }
+
+        .tier-header > div {
+            flex: 1;
+            min-width: 0;
+        }
+
+    .tier-header h1 {
+        font-family: var(--lf-font-heading);
+        font-size: clamp(1.9rem, 4vw, 2.8rem);
+        font-weight: 600;
+        line-height: 1.1;
+        color: var(--lf-text);
+        margin: 0 0 0.55rem;
+        max-width: none;
+        width: 100%;
+        letter-spacing: -0.01em;
+    }
+
+    .tier-header p {
+        max-width: 60ch;
+        color: var(--lf-text-soft);
+        font-size: 1.05rem;
+        font-style: italic;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    /* Banner */
+    .status-banner {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        align-items: center;
+        padding: 1rem 1.1rem;
+        border-radius: var(--lf-radius);
+        margin-bottom: 1.25rem;
+        border: 1px solid transparent;
+        font-style: italic;
+    }
+
+        .status-banner.success {
+            background: rgba(181, 201, 154, 0.32);
+            border-color: rgba(95, 122, 60, 0.32);
+            color: var(--lf-matcha-deep);
+        }
+
+        .status-banner.error {
+            background: rgba(232, 180, 184, 0.32);
+            border-color: rgba(161, 72, 86, 0.32);
+            color: var(--lf-rose-deep);
+        }
+
+    .status-toast {
+        position: fixed;
+        top: 1.5rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1100;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+        width: min(100%, 520px);
+        padding: 1.25rem 1.4rem;
+        border-radius: var(--lf-radius);
+        background: rgba(181, 201, 154, 0.42);
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(95, 122, 60, 0.4);
+        color: var(--lf-matcha-deep);
+        box-shadow: 0 18px 48px rgba(95, 122, 60, 0.2);
+    }
+
+    .status-toast-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 999px;
+        background: rgba(95, 122, 60, 0.28);
+        color: var(--lf-matcha-deep);
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .status-toast-copy {
+        min-width: 0;
+    }
+
+        .status-toast-copy h2 {
+            font-family: var(--lf-font-heading);
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0 0 0.3rem;
+        }
+
+        .status-toast-copy p {
+            margin: 0;
+            font-size: 1rem;
+            line-height: 1.5;
+            font-style: normal;
+        }
+
+        .status-banner h2 {
+            font-family: var(--lf-font-heading);
+            font-size: 1rem;
+            font-weight: 600;
+            margin: 0 0 0.2rem;
+            font-style: normal;
+        }
+
+        .status-banner p {
+            margin: 0;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+    /* Loading and error panels */
+    .loading-panel,
+    .error-panel {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        box-shadow: var(--lf-shadow);
+        padding: 2rem;
+    }
+
+    .loading-panel {
+        color: var(--lf-text-soft);
+        font-style: italic;
+    }
+
+    /* Tier grid */
+    .tier-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .tier-card {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+        width: 100%;
+        font: inherit;
+        color: inherit;
+        text-align: left;
+        appearance: none;
+        -webkit-appearance: none;
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.5rem;
+        box-shadow: var(--lf-shadow);
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+        .tier-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 24px 60px rgba(111, 90, 153, 0.16);
+        }
+
+        .tier-card:focus-visible {
+            outline: 3px solid rgba(111, 90, 153, 0.32);
+            outline-offset: 3px;
+        }
+
+        .tier-card:disabled {
+            cursor: wait;
+        }
+
+            .tier-card:disabled:hover {
+                transform: none;
+                box-shadow: var(--lf-shadow);
+            }
+
+        .tier-card.is-popular {
+            border-color: rgba(139, 74, 31, 0.28);
+        }
+
+        .tier-card.is-preselected {
+            border-color: var(--lf-brand-soft);
+        }
+
+        .tier-card.is-selected {
+            background: linear-gradient(180deg, rgba(245, 214, 191, 0.4), rgba(255, 255, 255, 0.7));
+            border-color: var(--lf-brand);
+            box-shadow: 0 22px 60px rgba(111, 90, 153, 0.22);
+        }
+
+    /* Badges */
+    .tier-badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.95rem;
+    }
+
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        border-radius: 999px;
+        padding: 0.3rem 0.7rem;
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .badge-popular {
+        background: rgba(245, 214, 191, 0.45);
+        color: var(--lf-peach-deep);
+        border: 1px solid rgba(139, 74, 31, 0.28);
+    }
+
+    .badge-preselected {
+        background: rgba(243, 234, 251, 0.55);
+        color: var(--lf-brand-deep);
+        border: 1px solid var(--lf-brand-soft);
+    }
+
+    .badge-selected {
+        background: rgba(181, 201, 154, 0.42);
+        color: var(--lf-matcha-deep);
+        border: 1px solid rgba(95, 122, 60, 0.4);
+    }
+
+    .tier-heading {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        align-items: flex-start;
+        margin-bottom: 0.5rem;
+    }
+
+    .tier-heading-copy {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .tier-name {
+        font-family: var(--lf-font-heading);
+        font-size: 1.4rem;
+        font-weight: 600;
+        margin: 0;
+        color: var(--lf-text);
+    }
+
+    .tier-price {
+        text-align: right;
+        line-height: 1.1;
+    }
+
+        .tier-price strong {
+            display: block;
+            font-family: var(--lf-font-heading);
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: var(--lf-text);
+        }
+
+        .tier-price span {
+            color: var(--lf-text-soft);
+            font-family: var(--lf-font-heading);
+            font-size: 0.8rem;
+        }
+
+    .tier-description {
+        display: block;
+        color: var(--lf-text-soft);
+        font-style: italic;
+        line-height: 1.6;
+        margin: 0;
+        min-height: 3rem;
+    }
+
+    /* Feature list */
+    .feature-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 1.2rem;
+        display: grid;
+        gap: 0.65rem;
+        flex: 1;
+    }
+
+    .feature-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        padding: 0.75rem 0.85rem;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.5);
+        border: 1px solid var(--lf-divider);
+        color: var(--lf-text);
+        line-height: 1.45;
+    }
+
+        .feature-item.is-premium {
+            background: rgba(243, 234, 251, 0.45);
+            border-color: var(--lf-brand-soft);
+        }
+
+    .feature-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.2rem;
+        height: 1.2rem;
+        border-radius: 999px;
+        background: rgba(95, 122, 60, 0.28);
+        color: var(--lf-matcha-deep);
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        font-weight: 700;
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+    }
+
+    .feature-text {
+        flex: 1;
+        font-size: 0.98rem;
+    }
+
+    .premium-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.22rem 0.6rem;
+        border-radius: 999px;
+        background: rgba(243, 234, 251, 0.55);
+        color: var(--lf-brand-deep);
+        border: 1px solid var(--lf-brand-soft);
+        font-family: var(--lf-font-heading);
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    /* Selection button */
+    .btn-select {
+        width: 100%;
+        padding: 0.95rem 1rem;
+        border-radius: 12px;
+        border: none;
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+        background: var(--lf-brand-deep);
+        color: #FFFFFF;
+        transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+        box-shadow: 0 4px 18px rgba(75, 62, 115, 0.28);
+    }
+
+        .btn-select:hover:not(:disabled) {
+            transform: translateY(-1px);
+            background: var(--lf-brand);
+            box-shadow: 0 6px 22px rgba(75, 62, 115, 0.36);
+        }
+
+        .btn-select:disabled {
+            cursor: default;
+            opacity: 0.55;
+            background: var(--lf-muted);
+            box-shadow: none;
+            color: #FFFFFF;
+        }
+
+    .selection-note {
+        margin-top: 1.25rem;
+        color: var(--lf-text-soft);
+        font-size: 0.95rem;
+        font-style: italic;
+        text-align: center;
+    }
+
+    .tier-actions {
+        margin-top: 0.9rem;
+        display: flex;
+        justify-content: center;
+    }
+
+        .tier-actions .btn-select {
+            width: min(100%, 320px);
+        }
+
+    /* Two-column shell (when on /profile/tiers route) */
+    .dashboard-layout {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        min-height: 100vh;
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+    }
+
+    .dashboard-layout .tier-page {
+        background: transparent;
+        padding: 2rem 2.5rem;
+    }
+
+    .dashboard-layout .tier-shell {
+        margin: 0;
+    }
+
+    /* Sidebar */
+    .sidebar {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(8px);
+        padding: 1.5rem 0.75rem;
+        border-right: 1px solid var(--lf-divider);
+        position: relative;
+    }
+
+    .sidebar-brand {
+        font-family: var(--lf-font-heading);
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--lf-brand-deep);
+        padding: 0 0.75rem 1.75rem;
+        text-decoration: none;
+        display: block;
+        letter-spacing: 0.01em;
+    }
+
+        .sidebar-brand::after {
+            content: ' ⌒';
+            opacity: 0.7;
+        }
+
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.6rem 0.75rem;
+        margin-bottom: 0.25rem;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        color: var(--lf-text);
+        text-decoration: none;
+        font-size: 0.92rem;
+        font-weight: 500;
+        transition: background 0.15s, color 0.15s;
+    }
+
+        .sidebar-link:link,
+        .sidebar-link:visited {
+            color: var(--lf-text);
+        }
+
+        .sidebar-link:hover {
+        }
+
+        .sidebar-link.active {
+            background: rgba(245, 214, 191, 0.42);
+            color: var(--lf-brand-deep);
+            font-weight: 600;
+            box-shadow: inset 3px 0 0 var(--lf-brand);
+        }
+
+    .sidebar-link-icon {
+        font-size: 1rem;
+    }
+
+    .sidebar-user {
+        position: absolute;
+        bottom: 1.25rem;
+        left: 0.75rem;
+        right: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.7rem;
+        background: rgba(255, 255, 255, 0.55);
+        border-radius: 12px;
+        border: 1px solid var(--lf-card-border);
+    }
+
+    .sidebar-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--lf-brand) 0%, #C9826B 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FAF6F0;
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 0.75rem;
+        flex-shrink: 0;
+    }
+
+    .sidebar-user-name {
+        font-family: var(--lf-font-heading);
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--lf-text);
+    }
+
+    .sidebar-user-tier {
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        color: var(--lf-brand-deep);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .btn-logout {
+        padding: 0.55rem 1.25rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.6);
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--lf-text);
+        cursor: pointer;
+        text-decoration: none;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .btn-logout:link,
+        .btn-logout:visited {
+            color: var(--lf-text);
+        }
+
+        .btn-logout:hover {
+        }
+
+    .main-content {
+        overflow-y: auto;
+    }
+
+    @@media (max-width: 980px) {
+        .dashboard-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .dashboard-layout .tier-page {
+            padding: 1.25rem;
+        }
+
+        .sidebar {
+            border-right: none;
+            border-bottom: 1px solid var(--lf-divider);
+        }
+
+        .sidebar-user {
+            position: static;
+            margin-top: 1.25rem;
+        }
+
+        .tier-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .tier-header {
+            flex-direction: column;
+        }
+
+        .back-link {
+            margin-top: 0;
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .tier-page {
+            padding-top: 1.5rem;
+        }
+
+        .tier-card {
+            padding: 1.1rem;
+        }
+
+        .tier-heading {
+            flex-direction: column;
+        }
+
+        .tier-price {
+            text-align: left;
+        }
+
+        .status-banner {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .status-toast {
+            top: 1rem;
+            left: 1rem;
+            right: 1rem;
+            transform: none;
+            width: auto;
+        }
+    }
+</style>
+
+<div class="@(IsProfileTiersRoute ? "dashboard-layout" : "tiers-standalone-layout")">
+    @if (IsProfileTiersRoute)
+    {
+        <AuthorizeView>
+            <Authorized Context="auth">
+                <aside class="sidebar">
+                    <a class="sidebar-brand" href="/">MockUp</a>
+
+                    <a class="sidebar-link" href="/dashboard">
+                        <span class="sidebar-link-icon">&#x1F4CA;</span> Dashboard
+                    </a>
+                    <a class="sidebar-link" href="/interviews/new">
+                        <span class="sidebar-link-icon">&#x2728;</span> New Interview
+                    </a>
+                    <a class="sidebar-link" href="/interviews/history">
+                        <span class="sidebar-link-icon">&#x1F4DC;</span> History
+                    </a>
+                    <a class="sidebar-link" href="/transactions">
+                        <span class="sidebar-link-icon">&#x1F9FE;</span> Transactions
+                    </a>
+                    <a class="sidebar-link active" href="/profile">
+                        <span class="sidebar-link-icon">&#x1F464;</span> Profile
+                    </a>
+
+                    <div class="sidebar-user">
+                        <div class="sidebar-avatar">@UsernameInitial(auth.User.Identity?.Name)</div>
+                        <div>
+                            <div class="sidebar-user-name">@auth.User.Identity?.Name</div>
+                            <div class="sidebar-user-tier">Change plan</div>
+                            <div>
+                                <form method="post" action="/auth/logout" data-enhance="false">
+                                    <button type="submit" class="btn-logout">Log out</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </Authorized>
+        </AuthorizeView>
+    }
+
+    <main class="@(IsProfileTiersRoute ? "main-content" : "tiers-main-standalone")">
+<div class="tier-page">
+    <div class="tier-shell">
+        <div class="tier-header">
+            <div>
+                <h1>Pick the plan that matches your prep style</h1>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_successMessage))
+        {
+            <div class="status-toast" role="status" aria-live="polite">
+                <div class="status-toast-icon">✓</div>
+                <div class="status-toast-copy">
+                    <h2>Plan updated</h2>
+                    <p>@_successMessage</p>
+                </div>
+            </div>
+        }
+
+        <!-- Display loading message while tier catalog is initialized -->
+        @if (_isLoading)
+        {
+            <div class="loading-panel">Loading pricing options...</div>
+        }
+        else if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <div class="status-banner error">
+                <div>
+                    <h2>We could not load the tier options.</h2>
+                    <p>@_errorMessage</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="tier-grid" role="group" aria-label="Subscription tiers">
+                <!-- Display each tier option-->
+                @foreach (var tier in _tiers)
+                {
+                    var isSelected = _selectedTierId == tier.Id;
+
+                    <button @key="tier.Id"
+                            type="button"
+                            class="tier-card @(tier.IsPopular ? "is-popular" : string.Empty) @(tier.IsPreselected ? "is-preselected" : string.Empty) @(isSelected ? "is-selected" : string.Empty)"
+                            aria-pressed="@(isSelected ? "true" : "false")"
+                            disabled="@(_isSaving)"
+                            @onclick="() => SelectTier(tier)">
+                        <!-- Display tier badges -->
+                        <span class="tier-badge-row">
+                            @if (tier.IsPopular)
+                            {
+                                <span class="badge badge-popular">Most popular</span>
+                            }
+
+                            @if (tier.IsPreselected)
+                            {
+                                <span class="badge badge-preselected">Recommended</span>
+                            }
+
+                            @if (isSelected)
+                            {
+                                <span class="badge badge-selected">Selected</span>
+                            }
+                        </span>
+
+                        <!-- Tier heading -->
+                        <span class="tier-heading">
+                            <span class="tier-heading-copy">
+                                <span class="tier-name">@tier.Name</span>
+                                <span class="tier-description">@tier.Description</span>
+                            </span>
+
+                            <!-- Tier price -->
+                            <span class="tier-price">
+                                <strong>@FormatPrice(tier.MonthlyPrice)</strong>
+                                <span>per month</span>
+                            </span>
+                        </span>
+
+                        <!-- Feature list -->
+                        <span class="feature-list">
+                            @foreach (var feature in GetTierDetails(tier))
+                            {
+                                <span class="feature-item @(feature.IsPremiumOnly ? "is-premium" : string.Empty)">
+                                    <span class="feature-icon">✓</span>
+                                    <span class="feature-text">@feature.Text</span>
+                                    @if (feature.IsPremiumOnly)
+                                    {
+                                        <span class="premium-pill">Premium</span>
+                                    }
+                                </span>
+                            }
+                        </span>
+                    </button>
+                }
+            </div>
+
+            <div class="selection-note">
+                @if (SelectedTier is null)
+                {
+                    <span>Choose one plan above, then click Select plan to save it.</span>
+                }
+                else
+                {
+                    <span><strong>Selected plan:</strong> @SelectedTier.Name</span>
+                }
+            </div>
+
+            <!-- Save plan button -->
+            <div class="tier-actions">
+                <button type="button"
+                        class="btn-select"
+                        disabled="@(_isSaving || SelectedTier is null)"
+                        @onclick="SaveSelectedTierAsync">
+                    @if (_isSaving)
+                    {
+                        <span>Saving...</span>
+                    }
+                    else
+                    {
+                        <span>Select plan</span>
+                    }
+                </button>
+            </div>
+
+        }
+    </div>
+</div>
+    </main>
+</div>
+
+@code {
+    // Customer ID comes from the signed-in customer's auth claim.
+    private int? _customerId;
+
+    // List of subscription tiers
+    private List<SubscriptionTier> _tiers = [];
+    private List<ServiceOrProduct> _services = [];
+
+
+
+    // State variables to manage loading, saving, selected tier, and messages
+    private bool _isLoading = true;
+    private bool _isSaving;
+    private int? _selectedTierId;
+    private string? _successMessage;
+    private string? _errorMessage;
+    private CancellationTokenSource? _successRedirectCts;
+    private bool _disposed;
+
+    private bool IsProfileTiersRoute
+    {
+        get
+        {
+            var relativePath = Navigation.ToBaseRelativePath(Navigation.Uri).Split(['?', '#'], 2)[0];
+            return string.Equals(relativePath.Trim('/'), "profile/tiers", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    // Returns currently selected tier
+    private SubscriptionTier? SelectedTier => _selectedTierId is null
+        ? null
+        : _tiers.FirstOrDefault(tier => tier.Id == _selectedTierId.Value);
+
+    private static string UsernameInitial(string? username)
+        => string.IsNullOrWhiteSpace(username) ? "?" : username.Trim()[..1].ToUpperInvariant();
+
+    // Loads the signed-in customer's ID and the tier catalog on component initialization.
+    protected override async Task OnInitializedAsync()
+    {
+        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var customerIdClaim = authenticationState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (!int.TryParse(customerIdClaim, out var customerId))
+        {
+            Navigation.NavigateTo("/login?error=sign_in_required", replace: true);
+            return;
+        }
+
+        _customerId = customerId;
+
+
+
+        try
+        {
+            _tiers = (await TierService.GetAllAsync()).ToList();
+            _services = (await ServiceRepo.GetAllAsync())
+            .Where(s => s.IsAvailable)
+            .ToList();
+
+            var customer = await ProfileService.GetByIdAsync(_customerId.Value);
+            if (customer is not null)
+            {
+                _selectedTierId = customer.TierId;
+            }
+        }
+        catch
+        {
+            _errorMessage = "The tier catalog could not be loaded right now.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    // Updates selected tier when a tier card is clicked
+    private void SelectTier(SubscriptionTier tier)
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        CancelPendingSuccessRedirect();
+        _selectedTierId = tier.Id;
+        _successMessage = null;
+        _errorMessage = null;
+    }
+
+    // Saves the selected tier for the customer and displays success or error message
+    private async Task SaveSelectedTierAsync()
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        var selectedTier = SelectedTier;
+        if (selectedTier is null)
+        {
+            _errorMessage = "Please choose a tier before saving it.";
+            return;
+        }
+
+        if (_customerId is null)
+        {
+            _errorMessage = "We could not identify your account. Please sign in again.";
+            return;
+        }
+
+        _isSaving = true;
+        CancelPendingSuccessRedirect();
+        _successMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var updated = await CustomerTierService.UpdateTierAsync(_customerId.Value, selectedTier.Id);
+            if (!updated)
+            {
+                _errorMessage = "We could not find the customer record to update.";
+                return;
+            }
+
+            _selectedTierId = selectedTier.Id;
+            _successMessage = $"Your plan was updated to {selectedTier.Name}. Taking you to your dashboard...";
+            _ = BeginSuccessRedirectAsync();
+        }
+        catch
+        {
+            _errorMessage = "We could not update your plan right now. Please try again.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task BeginSuccessRedirectAsync()
+    {
+        CancelPendingSuccessRedirect();
+        var redirectCts = new CancellationTokenSource();
+        _successRedirectCts = redirectCts;
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), redirectCts.Token);
+            if (redirectCts.IsCancellationRequested || _disposed)
+            {
+                return;
+            }
+
+            await InvokeAsync(() =>
+            {
+                _successMessage = null;
+                StateHasChanged();
+                Navigation.NavigateTo("/dashboard");
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_successRedirectCts, redirectCts))
+            {
+                _successRedirectCts = null;
+            }
+
+            redirectCts.Dispose();
+        }
+    }
+
+    private void CancelPendingSuccessRedirect()
+    {
+        _successRedirectCts?.Cancel();
+        _successRedirectCts?.Dispose();
+        _successRedirectCts = null;
+    }
+
+    // Helper method to format price display
+    private static string FormatPrice(decimal monthlyPrice)
+    {
+        return monthlyPrice.ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+    }
+
+    // Builds the four display rows 
+    private IEnumerable<(string Text, bool IsPremiumOnly)> GetTierDetails(SubscriptionTier tier)
+    {
+        // Show active services dynamically from database
+        foreach (var service in _services)
+        {
+            // Find this tier's limit for this service
+            var limit = tier.ServiceMonthlyLimits.TryGetValue(service.Id, out var l) ? l : 0;
+            var isUnlimited = limit < 0;
+            var text = isUnlimited
+                ? $"Unlimited {service.Name.ToLowerInvariant()}"
+                : limit == 0
+                    ? $"{service.Name} not included"
+                    : $"{limit} {service.Name.ToLowerInvariant()} / month";
+            yield return (text, isUnlimited);
+        }
+
+        // Show feedback level last
+        yield return (FormatFeedbackLevel(tier.FeedbackLevel),
+            string.Equals(tier.FeedbackLevel?.Trim(), "Detailed", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // Formats count-based limits
+    private static string FormatUsageLimit(int limit, string singularLabel, string pluralLabel)
+    {
+        if (limit < 0)
+        {
+            return $"Unlimited {pluralLabel}";
+        }
+
+        if (limit == 0)
+        {
+            return $"No {pluralLabel}";
+        }
+
+        var label = limit == 1 ? singularLabel : pluralLabel;
+        return $"{limit} {label} / month";
+    }
+
+    // Keeps the feedback line consistent with the values in database
+    private static string FormatFeedbackLevel(string? feedbackLevel)
+    {
+        if (string.IsNullOrWhiteSpace(feedbackLevel))
+        {
+            return "Feedback";
+        }
+
+        var normalizedLevel = feedbackLevel.Trim().ToLowerInvariant();
+
+        return normalizedLevel switch
+        {
+            "basic" => "Basic feedback",
+            "standard" => "Standard feedback",
+            "detailed" => "Detailed feedback + tips",
+            _ => $"{feedbackLevel.Trim()} feedback"
+        };
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        CancelPendingSuccessRedirect();
+    }
+}

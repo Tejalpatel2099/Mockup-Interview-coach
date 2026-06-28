@@ -1,0 +1,821 @@
+@page "/dashboard"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Globalization
+@using System.Security.Claims
+@using MockUp.Components.Layout
+@using MockUp.Models
+@using MockUp.Services
+@layout LandingLayout
+@inject InterviewRequestService InterviewRequests
+@inject CustomerServiceUsageService ServiceUsage
+
+<PageTitle>Dashboard — MockUp</PageTitle>
+
+<style>
+    /* Two-column layout with sidebar + main content (Lo-Fi Study) */
+    .dashboard-layout {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        min-height: 100vh;
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+    }
+
+    /* ─── Sidebar (glass) ─── */
+    .sidebar {
+        background: rgba(255, 255, 255, 0.45);
+        backdrop-filter: blur(10px);
+        padding: 1.5rem 0.85rem;
+        border-right: 1px solid var(--lf-divider);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sidebar-brand {
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 1.25rem;
+        color: var(--lf-brand);
+        text-decoration: none;
+        padding: 0 0.5rem 1.5rem;
+    }
+
+        .sidebar-brand::after {
+            content: ' ⌒';
+            opacity: 0.7;
+        }
+
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.65rem 0.85rem;
+        margin: 0.15rem 0;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.95rem;
+        font-weight: 500;
+        color: var(--lf-text-soft);
+        text-decoration: none;
+        transition: background 0.15s, color 0.15s;
+    }
+
+        .sidebar-link:hover {
+        }
+
+        .sidebar-link.active {
+            background: rgba(111, 90, 153, 0.18);
+            color: var(--lf-brand-deep);
+            font-weight: 600;
+        }
+
+    .sidebar-link-icon {
+        font-size: 1rem;
+        opacity: 0.85;
+    }
+
+    /* User chip at bottom of sidebar */
+    .sidebar-user {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.85rem;
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+    }
+
+    .sidebar-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--lf-brand) 0%, var(--lf-peach-deep) 100%);
+        color: #FAF6F0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--lf-font-heading);
+        font-weight: 700;
+        font-size: 0.95rem;
+        flex-shrink: 0;
+    }
+
+    .sidebar-user-name {
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: var(--lf-text);
+    }
+
+    .sidebar-user-tier {
+        font-family: var(--lf-font-heading);
+        font-size: 0.75rem;
+        color: var(--lf-peach-deep);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin-top: 1px;
+    }
+
+    .dashboard-actions {
+        margin-top: 6px;
+    }
+
+    .btn-logout {
+        background: transparent;
+        border: none;
+        color: var(--lf-rose-deep);
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        font-weight: 500;
+        cursor: pointer;
+        padding: 0;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+        .btn-logout:hover {
+            text-decoration-thickness: 1.5px;
+        }
+
+    /* ─── Main content ─── */
+    .main-content {
+        padding: 2.5rem 3rem;
+        max-width: 1100px;
+    }
+
+    .welcome-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.75rem;
+    }
+
+        .welcome-header h1 {
+            font-family: var(--lf-font-heading);
+            font-weight: 600;
+            font-size: 1.85rem;
+            color: var(--lf-text);
+            margin: 0 0 0.3rem;
+            letter-spacing: -0.01em;
+        }
+
+        .welcome-header p {
+            color: var(--lf-text-soft);
+            font-size: 1rem;
+            margin: 0;
+        }
+
+    .wave {
+        display: inline-block;
+        transform: rotate(-12deg);
+    }
+
+    .cta-btn {
+        background: var(--lf-brand-deep);
+        color: #FFFFFF !important;
+        padding: 0.6rem 1.1rem;
+        border-radius: 999px;
+        font-family: var(--lf-font-heading);
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-decoration: none;
+        box-shadow: 0 2px 8px rgba(75, 62, 115, 0.25);
+        transition: background 0.15s, transform 0.15s;
+    }
+
+        .cta-btn:link,
+        .cta-btn:visited {
+            color: #FFFFFF !important;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-1px);
+        }
+
+    /* ─── Stats grid ─── */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.75rem;
+    }
+
+    .stat-card {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.1rem 1.25rem;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .stat-icon {
+        font-size: 1.1rem;
+        opacity: 0.85;
+        margin-bottom: 0.35rem;
+    }
+
+    .stat-number {
+        font-family: var(--lf-font-heading);
+        font-weight: 700;
+        font-size: 1.9rem;
+        color: var(--lf-brand-deep);
+        letter-spacing: -0.02em;
+        line-height: 1;
+    }
+
+    .stat-label {
+        font-family: var(--lf-font-heading);
+        font-size: 0.72rem;
+        color: var(--lf-muted);
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-top: 0.45rem;
+    }
+
+    /* ─── New session callout ─── */
+    .new-session-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, rgba(111, 90, 153, 0.10) 0%, rgba(245, 214, 191, 0.20) 100%);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.25rem 1.5rem;
+        text-decoration: none;
+        color: var(--lf-text);
+        margin-bottom: 1.75rem;
+        transition: transform 0.15s;
+    }
+
+        .new-session-card:hover {
+            transform: translateY(-1px);
+        }
+
+        .new-session-card h3 {
+            font-family: var(--lf-font-heading);
+            font-weight: 600;
+            font-size: 1.05rem;
+            color: var(--lf-text);
+            margin: 0 0 0.2rem;
+        }
+
+        .new-session-card p {
+            color: var(--lf-text-soft);
+            font-size: 0.92rem;
+            margin: 0;
+        }
+
+    .new-session-arrow {
+        font-family: var(--lf-font-heading);
+        font-size: 1.6rem;
+        color: var(--lf-brand);
+        font-weight: 600;
+    }
+
+    /* ─── Sessions card ─── */
+    .sessions-card {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.5rem;
+        margin-bottom: 1.75rem;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .sessions-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 1rem;
+    }
+
+        .sessions-header h3 {
+            font-family: var(--lf-font-heading);
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--lf-text);
+            margin: 0;
+        }
+
+    .view-all-link {
+        color: var(--lf-brand);
+        font-family: var(--lf-font-heading);
+        font-size: 0.85rem;
+        font-weight: 500;
+        text-decoration: none;
+    }
+
+        .view-all-link:hover {
+        }
+
+    .empty-sessions {
+        padding: 1.5rem 0;
+        text-align: center;
+    }
+
+        .empty-sessions p {
+            color: var(--lf-text-soft);
+            font-size: 1rem;
+            margin: 0 0 1rem;
+        }
+
+    .empty-sessions-cta {
+        display: inline-block;
+        background: var(--lf-brand-deep);
+        color: #FFFFFF !important;
+        padding: 0.55rem 1.25rem;
+        border-radius: 999px;
+        font-family: var(--lf-font-heading);
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-decoration: none;
+        box-shadow: 0 2px 8px rgba(75, 62, 115, 0.20);
+    }
+
+        .empty-sessions-cta:link,
+        .empty-sessions-cta:visited {
+            color: #FFFFFF !important;
+        }
+
+        .empty-sessions-cta:hover {
+        }
+
+    .session-row {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.85rem 0;
+        border-bottom: 1px solid var(--lf-divider);
+        text-decoration: none;
+        color: var(--lf-text);
+        transition: background 0.12s;
+    }
+
+        .session-row:last-child {
+            border-bottom: none;
+        }
+
+        .session-row:hover {
+        }
+
+    .session-logo {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: #FFFFFF;
+        border: 1px solid var(--lf-card-border);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--lf-font-heading);
+        font-weight: 700;
+        color: var(--lf-brand-deep);
+        font-size: 1.05rem;
+        flex-shrink: 0;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .session-logo-img {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+    }
+
+    .session-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .session-title {
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 1rem;
+        color: var(--lf-text);
+    }
+
+    .session-meta {
+        font-size: 0.85rem;
+        color: var(--lf-text-soft);
+        margin-top: 0.15rem;
+    }
+
+    .session-meta-sep {
+        margin: 0 0.45rem;
+        opacity: 0.6;
+    }
+
+    .session-arrow {
+        color: var(--lf-brand);
+        font-family: var(--lf-font-heading);
+        font-size: 1.15rem;
+        font-weight: 600;
+    }
+
+    /* ─── Services section ─── */
+    .services-section {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.5rem;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .services-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 1.1rem;
+    }
+
+        .services-header h3 {
+            font-family: var(--lf-font-heading);
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--lf-text);
+            margin: 0;
+        }
+
+    .services-plan-badge {
+        background: var(--lf-peach);
+        color: var(--lf-peach-deep);
+        padding: 0.25rem 0.75rem;
+        border-radius: 999px;
+        font-family: var(--lf-font-heading);
+        font-weight: 700;
+        font-size: 0.7rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .services-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 0.85rem;
+    }
+
+    .service-card {
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid var(--lf-card-border);
+        border-radius: 12px;
+        padding: 1rem 1.1rem;
+    }
+
+        .service-card.service-locked {
+            opacity: 0.7;
+        }
+
+    .service-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.4rem;
+    }
+
+    .service-category {
+        font-family: var(--lf-font-heading);
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--lf-peach-deep);
+    }
+
+    .service-lock {
+        font-size: 0.85rem;
+        opacity: 0.7;
+    }
+
+    .service-name {
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: var(--lf-text);
+        margin: 0 0 0.25rem;
+    }
+
+    .service-desc {
+        font-size: 0.85rem;
+        line-height: 1.5;
+        color: var(--lf-text-soft);
+        margin: 0 0 0.65rem;
+    }
+
+    .service-usage {
+        margin-top: 0.5rem;
+    }
+
+    .usage-bar-bg {
+        height: 5px;
+        background: rgba(111, 90, 153, 0.15);
+        border-radius: 999px;
+        overflow: hidden;
+        margin-bottom: 0.4rem;
+    }
+
+    .usage-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--lf-brand) 0%, var(--lf-peach-deep) 100%);
+        border-radius: 999px;
+    }
+
+    .usage-text {
+        font-family: var(--lf-font-heading);
+        font-size: 0.72rem;
+        color: var(--lf-text-soft);
+        font-weight: 500;
+    }
+
+    .usage-unlimited {
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--lf-matcha-deep);
+        margin-top: 0.5rem;
+    }
+
+    .usage-locked {
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        color: var(--lf-muted);
+        margin-top: 0.5rem;
+        font-style: italic;
+    }
+
+    @@media (max-width: 920px) {
+        .dashboard-layout { grid-template-columns: 1fr; }
+        .sidebar { position: relative; height: auto; }
+        .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        .main-content { padding: 1.5rem; }
+    }
+</style>
+
+<div class="dashboard-layout">
+    <AuthorizeView>
+        <Authorized Context="auth">
+
+            <!-- Sidebar navigation with user chip -->
+            <aside class="sidebar">
+                <a class="sidebar-brand" href="/">MockUp</a>
+
+                <a class="sidebar-link active" href="/dashboard">
+                    <span class="sidebar-link-icon">📊</span> Dashboard
+                </a>
+                <a class="sidebar-link" href="/interviews/new">
+                    <span class="sidebar-link-icon">✨</span> New Interview
+                </a>
+                <a class="sidebar-link" href="/interviews/history">
+                    <span class="sidebar-link-icon">📜</span> History
+                </a>
+                <a class="sidebar-link" href="/transactions">
+                    <span class="sidebar-link-icon">📜</span> Transactions
+                </a>
+                <a class="sidebar-link" href="/profile">
+                    <span class="sidebar-link-icon">👤</span> Profile
+                </a>
+
+                <!-- User avatar chip at bottom -->
+                <div class="sidebar-user">
+                    <div class="sidebar-avatar">@UsernameInitial(auth.User.Identity?.Name)</div>
+                    <div>
+                        <div class="sidebar-user-name">@auth.User.Identity?.Name</div>
+                        <div class="sidebar-user-tier">@_tierName</div>
+                        <div class="dashboard-actions">
+                            <form method="post" action="/auth/logout" data-enhance="false">
+                                <button type="submit" class="btn-logout">Log out</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main content area -->
+            <main class="main-content">
+
+                <!-- Greeting with waving hand and quick-action CTA -->
+                <div class="welcome-header">
+                    <div>
+                        <h1>Hey @auth.User.Identity?.Name <span class="wave">👋</span></h1>
+                        <p>Here's where you left off — a quiet morning for some practice.</p>
+                    </div>
+                    <a class="cta-btn" href="/interviews/new">+ New Interview</a>
+                </div>
+
+                <!-- Stat cards. Sessions is real; the others depend on transactions/scoring (issue #73) and stay placeholder for now. -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">📋</div>
+                        <div class="stat-number">@_sessionCount</div>
+                        <div class="stat-label">Sessions</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">✓</div>
+                        <div class="stat-number">0</div>
+                        <div class="stat-label">Completed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">⭐</div>
+                        <div class="stat-number">—</div>
+                        <div class="stat-label">Avg Score</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📈</div>
+                        <div class="stat-number">—</div>
+                        <div class="stat-label">Trend</div>
+                    </div>
+                </div>
+
+                <!-- Start new session callout -->
+                <a class="new-session-card" href="/interviews/new">
+                    <div>
+                        <h3>Start a new interview session</h3>
+                        <p>Paste a job listing and get company-tailored practice.</p>
+                    </div>
+                    <div class="new-session-arrow">→</div>
+                </a>
+
+                <!-- Recent sessions sourced from interview_requests for the logged-in customer. -->
+                <div class="sessions-card">
+                    <div class="sessions-header">
+                        <h3>Recent Sessions</h3>
+                        @if (_recentSessions.Count > 0)
+                        {
+                            <a class="view-all-link" href="/interviews/history">View all →</a>
+                        }
+                    </div>
+
+                    @if (_recentSessions.Count == 0)
+                    {
+                        <div class="empty-sessions">
+                            <p>No interviews yet — let's start your first one.</p>
+                            <a class="empty-sessions-cta" href="/interviews/new">+ Start an interview</a>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var session in _recentSessions)
+                        {
+                            <a class="session-row" href="@($"/interviews/{session.Id}/preparation")">
+                                <div class="session-logo">
+                                    @CompanyInitial(session.CompanyName)
+                                    <img src="@LogoUrl(session.CompanyName)"
+                                         alt=""
+                                         class="session-logo-img"
+                                         onerror="this.remove()" />
+                                </div>
+                                <div class="session-info">
+                                    <div class="session-title">@session.JobTitle</div>
+                                    <div class="session-meta">
+                                        <span>@session.CompanyName</span>
+                                        <span class="session-meta-sep">•</span>
+                                        <span>@session.CreatedAt.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture)</span>
+                                    </div>
+                                </div>
+                                <span class="session-arrow">→</span>
+                            </a>
+                        }
+                    }
+                </div>
+
+                <!-- Service catalog with tier-based availability -->
+                @if (_services.Count > 0)
+                {
+                    <div class="services-section">
+                        <div class="services-header">
+                            <h3>Available Services</h3>
+                            @if (!string.IsNullOrEmpty(_tierName))
+                            {
+                                <span class="services-plan-badge">@_tierName plan</span>
+                            }
+                        </div>
+
+                        <div class="services-grid">
+                            @foreach (var svc in _services)
+                            {
+                                <div class="service-card @(!svc.IsAccessible ? "service-locked" : "")">
+                                    <div class="service-card-top">
+                                        <span class="service-category">@svc.Category</span>
+                                        @if (!svc.IsAccessible)
+                                        {
+                                            <span class="service-lock">🔒</span>
+                                        }
+                                    </div>
+                                    <p class="service-name">@svc.Name</p>
+                                    <p class="service-desc">@svc.Description</p>
+
+                                    @if (!svc.IsAccessible)
+                                    {
+                                        <div class="usage-locked">
+                                            @if (!string.IsNullOrEmpty(svc.RequiredTierName))
+                                            {
+                                                <span>Requires @svc.RequiredTierName — upgrade to unlock</span>
+                                            }
+                                            else
+                                            {
+                                                <span>Not available on your plan</span>
+                                            }
+                                        </div>
+                                    }
+                                    else if (svc.MonthlyLimit < 0)
+                                    {
+                                        <div class="usage-unlimited">✓ Unlimited</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="service-usage">
+                                            <div class="usage-bar-bg">
+                                                <div class="usage-bar-fill"
+                                                     style="width: @UsageBarPercent(svc)%"></div>
+                                            </div>
+                                            <span class="usage-text">
+                                                @svc.RemainingThisMonth of @svc.MonthlyLimit remaining this month
+                                            </span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+            </main>
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
+    private int _sessionCount;
+    private IReadOnlyList<InterviewRequest> _recentSessions = Array.Empty<InterviewRequest>();
+    private IReadOnlyList<ServiceAvailability> _services = Array.Empty<ServiceAvailability>();
+    private string _tierName = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateTask;
+        var rawId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(rawId)
+            || !int.TryParse(rawId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var customerId))
+        {
+            return;
+        }
+
+        var servicesTask = ServiceUsage.GetDashboardDataAsync(customerId);
+        var sessionsCountTask = InterviewRequests.GetCountForCustomerAsync(customerId);
+        var recentTask = InterviewRequests.GetRecentForCustomerAsync(customerId, limit: 5);
+
+        await Task.WhenAll(servicesTask, sessionsCountTask, recentTask);
+
+        (_services, _tierName) = await servicesTask;
+        _sessionCount = await sessionsCountTask;
+        _recentSessions = await recentTask;
+    }
+
+    private static int UsageBarPercent(ServiceAvailability svc)
+    {
+        if (svc.MonthlyLimit <= 0) return 0;
+        return (int)Math.Round((double)svc.UsedThisMonth / svc.MonthlyLimit * 100);
+    }
+
+    private static string CompanyInitial(string companyName)
+        => string.IsNullOrWhiteSpace(companyName) ? "?" : companyName.Trim()[..1].ToUpperInvariant();
+
+    private static string UsernameInitial(string? username)
+        => string.IsNullOrWhiteSpace(username) ? "?" : username.Trim()[..1].ToUpperInvariant();
+
+    private static string LogoUrl(string companyName)
+    {
+        var domain = InferDomain(companyName);
+        return string.IsNullOrEmpty(domain) ? string.Empty : $"https://www.google.com/s2/favicons?sz=128&domain={domain}";
+    }
+
+    private static string InferDomain(string companyName)
+    {
+        if (string.IsNullOrWhiteSpace(companyName))
+        {
+            return string.Empty;
+        }
+        var slug = new string(companyName.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+        return string.IsNullOrEmpty(slug) ? string.Empty : $"{slug}.com";
+    }
+}

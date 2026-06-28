@@ -1,0 +1,127 @@
+@page "/admin/transactions"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using MockUp.Components.Layout
+@using MockUp.Models
+@using MockUp.Services
+@layout AdminLayout
+@inject TransactionDirectoryService Transactions
+@inject ServiceOrProductRepository ServiceOrProducts
+
+<PageTitle>Transactions - MockUp Admin</PageTitle>
+
+<div class="admin-header">
+    <h1>Transactions</h1>
+    <p>All transactions recorded on the platform.</p>
+</div>
+
+<section class="admin-section">
+    @{
+        var rows = FilteredTransactions.ToList();
+    }
+
+    <div style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.75rem;">
+        <label for="txFilter"
+               style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;">
+            Filter
+        </label>
+        <select id="txFilter"
+                @bind="selectedFilter"
+                @bind:event="oninput"
+                style="padding: 0.45rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.875rem; background: #fff; color: var(--text-dark); cursor: pointer; outline-color: var(--admin-accent);">
+            <option value="">All Transactions</option>
+            <optgroup label="By Tier">
+                <option value="tier:Freemium">Freemium</option>
+                <option value="tier:Limited">Limited</option>
+                <option value="tier:Premium">Premium</option>
+            </optgroup>
+            @if (_serviceOptions.Count > 0)
+            {
+                <optgroup label="By Service">
+                    @foreach (var (id, name) in _serviceOptions)
+                    {
+                        <option value="svc:@id">@name</option>
+                    }
+                </optgroup>
+            }
+        </select>
+        @if (!string.IsNullOrEmpty(selectedFilter))
+        {
+            <span style="font-size: 0.8rem; color: var(--text-muted);">@rows.Count result(s)</span>
+        }
+    </div>
+
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Service / Product</th>
+                <th>Date</th>
+                <th>Tier at Time</th>
+                <th>Value/Cost</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (rows.Count == 0)
+            {
+                <tr class="admin-empty-row">
+                    <td colspan="6">
+                        @(string.IsNullOrEmpty(selectedFilter)
+                            ? "No transactions recorded yet — pending issue #73."
+                            : "No transactions match this filter.")
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var tx in rows)
+                {
+                    <tr>
+                        <td>@tx.Id</td>
+                        <td>@tx.CustomerId</td>
+                        <td>@(_serviceNameLookup.TryGetValue(tx.ServiceOrProductId, out var svcName) ? svcName : $"#{tx.ServiceOrProductId}")</td>
+                        <td>@tx.TransactionDate.ToString("yyyy-MM-dd")</td>
+                        <td><span class="admin-tier-pill">@tx.TierAtTime</span></td>
+                        <td>@tx.ValueAtTime.ToString("C")</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    private IReadOnlyList<Transaction> _transactions = Array.Empty<Transaction>();
+    private IReadOnlyDictionary<int, string> _serviceNameLookup = new Dictionary<int, string>();
+    private List<(int Id, string Name)> _serviceOptions = new();
+    private string selectedFilter = "";
+
+    private IEnumerable<Transaction> FilteredTransactions
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(selectedFilter))
+                return _transactions;
+            if (selectedFilter.StartsWith("tier:"))
+                return _transactions.Where(t => t.TierAtTime == selectedFilter[5..]);
+            if (selectedFilter.StartsWith("svc:") && int.TryParse(selectedFilter[4..], out var id))
+                return _transactions.Where(t => t.ServiceOrProductId == id);
+            return _transactions;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _transactions = await Transactions.GetAllAsync();
+        var allServices = await ServiceOrProducts.GetAllAsync();
+        _serviceNameLookup = allServices.ToDictionary(s => s.Id, s => s.Name);
+        _serviceOptions = _transactions
+            .Select(t => t.ServiceOrProductId)
+            .Distinct()
+            .Where(_serviceNameLookup.ContainsKey)
+            .Select(id => (Id: id, Name: _serviceNameLookup[id]))
+            .OrderBy(x => x.Name)
+            .ToList();
+    }
+}

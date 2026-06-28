@@ -1,0 +1,635 @@
+﻿@page "/transactions"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Globalization
+@using System.Security.Claims
+@using MockUp.Components.Layout
+@using MockUp.Models
+@using MockUp.Services
+@layout LandingLayout
+@inject TransactionDirectoryService TransactionService
+@inject ServiceOrProductRepository ServiceRepo
+@inject CustomerProfileService ProfileService
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Transactions - MockUp</PageTitle>
+
+<style>
+    /* Two-column shell (Lo-Fi Study) */
+    .dashboard-layout {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        min-height: 100vh;
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+    }
+
+    /* Sidebar */
+    .sidebar {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(8px);
+        padding: 1.5rem 0.75rem;
+        border-right: 1px solid var(--lf-divider);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+    }
+
+    .sidebar-brand {
+        font-family: var(--lf-font-heading);
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--lf-brand-deep);
+        padding: 0 0.75rem 1.75rem;
+        text-decoration: none;
+        display: block;
+        letter-spacing: 0.01em;
+    }
+
+        .sidebar-brand::after {
+            content: ' ⌒';
+            opacity: 0.7;
+        }
+
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.6rem 0.75rem;
+        margin-bottom: 0.25rem;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        color: var(--lf-text);
+        text-decoration: none;
+        font-size: 0.92rem;
+        font-weight: 500;
+        transition: background 0.15s, color 0.15s;
+    }
+
+        .sidebar-link:link,
+        .sidebar-link:visited {
+            color: var(--lf-text);
+        }
+
+        .sidebar-link:hover {
+        }
+
+        .sidebar-link.active {
+            background: rgba(245, 214, 191, 0.42);
+            color: var(--lf-brand-deep);
+            font-weight: 600;
+            box-shadow: inset 3px 0 0 var(--lf-brand);
+        }
+
+    .sidebar-link-icon {
+        font-size: 1rem;
+    }
+
+    .sidebar-user {
+        position: absolute;
+        bottom: 1.25rem;
+        left: 0.75rem;
+        right: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.7rem;
+        background: rgba(255, 255, 255, 0.55);
+        border-radius: 12px;
+        border: 1px solid var(--lf-card-border);
+    }
+
+    .sidebar-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--lf-brand) 0%, #C9826B 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FAF6F0;
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 0.75rem;
+        flex-shrink: 0;
+    }
+
+    .sidebar-user-name {
+        font-family: var(--lf-font-heading);
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--lf-text);
+    }
+
+    .sidebar-user-tier {
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        color: var(--lf-brand-deep);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .btn-logout {
+        padding: 0.55rem 1.25rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.6);
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--lf-text);
+        cursor: pointer;
+        text-decoration: none;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .btn-logout:link,
+        .btn-logout:visited {
+            color: var(--lf-text);
+        }
+
+        .btn-logout:hover {
+        }
+
+    /* Main */
+    .main-content {
+        padding: 2rem 2.5rem;
+        overflow-y: auto;
+    }
+
+    .page-header {
+        margin-bottom: 1.75rem;
+    }
+
+        .page-header h1 {
+            font-family: var(--lf-font-heading);
+            font-size: 1.7rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.3rem;
+        }
+
+        .page-header p {
+            color: var(--lf-text-soft);
+            font-size: 1rem;
+            font-style: italic;
+        }
+
+    /* Summary chips */
+    .summary-row {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+        flex-wrap: wrap;
+    }
+
+    .summary-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.45rem 0.9rem;
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid var(--lf-divider);
+        border-radius: 999px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.82rem;
+        color: var(--lf-text-soft);
+        font-weight: 500;
+    }
+
+        .summary-chip strong {
+            color: var(--lf-text);
+            font-weight: 600;
+        }
+
+    /* History card */
+    .history-card {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.25rem 1.5rem;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .history-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+        .history-table th {
+            text-align: left;
+            font-family: var(--lf-font-heading);
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--lf-text-soft);
+            padding: 0.7rem 0.75rem;
+            border-bottom: 1px solid var(--lf-divider);
+        }
+
+        .history-table td {
+            padding: 0.85rem 0.75rem;
+            font-size: 0.95rem;
+            color: var(--lf-text);
+            border-bottom: 1px solid var(--lf-divider);
+            vertical-align: middle;
+        }
+
+        .history-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .history-table tr:hover td {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+    .service-name {
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        color: var(--lf-text);
+    }
+
+    /* Tier badges */
+    .tier-badge {
+        display: inline-block;
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border: 1px solid transparent;
+    }
+
+    .tier-free {
+        background: rgba(255, 255, 255, 0.6);
+        color: var(--lf-text-soft);
+        border-color: var(--lf-divider);
+    }
+
+    .tier-limited {
+        background: rgba(243, 234, 251, 0.55);
+        color: var(--lf-brand-deep);
+        border-color: var(--lf-brand-soft);
+    }
+
+    .tier-premium {
+        background: rgba(245, 214, 191, 0.45);
+        color: var(--lf-peach-deep);
+        border-color: rgba(139, 74, 31, 0.28);
+    }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 2.5rem 1rem;
+        color: var(--lf-text-soft);
+        font-size: 1rem;
+        font-style: italic;
+    }
+
+    .empty-state-cta {
+        display: inline-block;
+        margin-top: 0.85rem;
+        padding: 0.7rem 1.4rem;
+        background: var(--lf-brand-deep);
+        color: #FFFFFF;
+        border-radius: 10px;
+        text-decoration: none;
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 0.88rem;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(75, 62, 115, 0.24);
+        transition: background 0.15s, transform 0.15s;
+        font-style: normal;
+    }
+
+        .empty-state-cta:link,
+        .empty-state-cta:visited {
+            color: #FFFFFF;
+        }
+
+        .empty-state-cta:hover {
+            transform: translateY(-1px);
+        }
+
+    /* Back to dashboard */
+    .btn-back-dashboard {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.5rem 1rem;
+        background: rgba(255, 255, 255, 0.65);
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        color: var(--lf-text);
+        text-decoration: none;
+        font-size: 0.88rem;
+        font-weight: 500;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .btn-back-dashboard:link,
+        .btn-back-dashboard:visited {
+            color: var(--lf-text);
+        }
+
+        .btn-back-dashboard:hover {
+        }
+
+    /* Filter row */
+    .filter-row {
+        display: flex;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .filter-label {
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--lf-text-soft);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .filter-select {
+        padding: 0.5rem 0.9rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.88rem;
+        color: var(--lf-text);
+        background: rgba(255, 255, 255, 0.65);
+        cursor: pointer;
+        transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--lf-brand);
+            box-shadow: 0 0 0 3px rgba(111, 90, 153, 0.18);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+    .btn-clear-filter {
+        padding: 0.5rem 1rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: var(--lf-text-soft);
+        background: rgba(255, 255, 255, 0.65);
+        cursor: pointer;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .btn-clear-filter:hover {
+        }
+</style>
+
+<div class="dashboard-layout">
+    <AuthorizeView>
+        <Authorized Context="auth">
+            <aside class="sidebar">
+                <a class="sidebar-brand" href="/">MockUp</a>
+
+                <a class="sidebar-link" href="/dashboard">
+                    <span class="sidebar-link-icon">📊</span> Dashboard
+                </a>
+                <a class="sidebar-link" href="/interviews/new">
+                    <span class="sidebar-link-icon">✨</span> New Interview
+                </a>
+                <a class="sidebar-link" href="/interviews/history">
+                    <span class="sidebar-link-icon">📜</span> History
+                </a>
+                <a class="sidebar-link active" href="/transactions">
+                    <span class="sidebar-link-icon">🧾</span> Transactions
+                </a>
+                <a class="sidebar-link" href="/profile">
+                    <span class="sidebar-link-icon">👤</span> Profile
+                </a>
+
+                <div class="sidebar-user">
+                    <div class="sidebar-avatar">@UsernameInitial(auth.User.Identity?.Name)</div>
+                    <div>
+                        <div class="sidebar-user-name">@auth.User.Identity?.Name</div>
+                        <div class="sidebar-user-tier">@_tierName</div>
+                        <div>
+                            <form method="post" action="/auth/logout" data-enhance="false">
+                                <button type="submit" class="btn-logout">Log out</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="main-content">
+                <div style="margin-bottom: 1rem;">
+                    <a href="/dashboard" class="btn-back-dashboard">
+                        ← Back to Dashboard
+                    </a>
+                </div>
+
+                <div class="page-header">
+                    <h1>Transaction History</h1>
+                    <p>A record of every service you've used on MockUp.</p>
+                </div>
+
+                @if (_isLoading)
+                {
+                    <div class="history-card">
+                        <p style="color: var(--text-muted);">Loading transactions...</p>
+                    </div>
+                }
+                else if (_transactions.Count == 0)
+                {
+                    <div class="history-card">
+                        <div class="empty-state">
+                            <p>You haven't used any services yet.</p>
+                            <a class="empty-state-cta" href="/interviews/new">Start your first interview</a>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="filter-row">
+                        <span class="filter-label">Filter by:</span>
+
+                        <select class="filter-select" @onchange="OnTierFilterChanged">
+                            <option value="">All Tiers</option>
+                            <option value="Free">Free</option>
+                            <option value="Limited">Limited</option>
+                            <option value="Premium">Premium</option>
+                        </select>
+
+                        <select class="filter-select" @onchange="OnServiceFilterChanged">
+                            <option value="">All Services</option>
+                            @foreach (var name in _serviceNames.Values.Distinct())
+                            {
+                                <option value="@name">@name</option>
+                            }
+                        </select>
+
+                        @if (!string.IsNullOrEmpty(_tierFilter) || !string.IsNullOrEmpty(_serviceFilter))
+                        {
+                            <button class="btn-clear-filter" @onclick="ClearFilters">✕ Clear</button>
+                        }
+                    </div>
+
+                    <div class="summary-row">
+                        <span class="summary-chip">Total: <strong>@_transactions.Count</strong></span>
+                        <span class="summary-chip">Showing: <strong>@FilteredTransactions.Count</strong></span>
+                        <span class="summary-chip">This month: <strong>@_thisMonthCount</strong></span>
+                    </div>
+
+                    <div class="history-card">
+                        @if (FilteredTransactions.Count == 0)
+                        {
+                            <div class="empty-state">
+                                <p>No transactions match your filter.</p>
+                                <button class="empty-state-cta" @onclick="ClearFilters">Clear filters</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <table class="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>Service</th>
+                                        <th>Tier</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var tx in FilteredTransactions)
+                                    {
+                                        <tr>
+                                            <td><span class="service-name">@GetServiceName(tx.ServiceOrProductId)</span></td>
+                                            <td>
+                                                <span class="tier-badge @GetTierClass(tx.TierAtTime)">@tx.TierAtTime</span>
+                                            </td>
+                                            <td>@tx.TransactionDate.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                }
+            </main>
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    private List<Transaction> _transactions = new();
+    private Dictionary<int, string> _serviceNames = new();
+    private string _tierName = "Free";
+    private int _customerId;
+    private int _thisMonthCount;
+    private bool _isLoading = true;
+    private string _tierFilter = "";
+    private string _serviceFilter = "";
+
+    private List<Transaction> FilteredTransactions => _transactions
+        .Where(t =>
+            (string.IsNullOrEmpty(_tierFilter) || t.TierAtTime == _tierFilter) &&
+            (string.IsNullOrEmpty(_serviceFilter) || GetServiceName(t.ServiceOrProductId) == _serviceFilter))
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        var idClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(idClaim, out _customerId))
+        {
+            _isLoading = false;
+            return;
+        }
+
+        // Load data
+        var allTransactions = await TransactionService.GetAllAsync();
+        var services = await ServiceRepo.GetAllAsync();
+
+        // Filter to this customer only
+        _transactions = allTransactions
+            .Where(t => t.CustomerId == _customerId)
+            .OrderByDescending(t => t.TransactionDate)
+            .ToList();
+
+        // Build service name lookup
+        foreach (var svc in services)
+        {
+            _serviceNames[svc.Id] = svc.Name;
+        }
+
+        // Count this month
+        var monthStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        _thisMonthCount = _transactions.Count(t => t.TransactionDate >= monthStart);
+
+        // Get tier name from profile
+        var customer = await ProfileService.GetByIdAsync(_customerId);
+        if (customer is not null)
+        {
+            _tierName = customer.TierId switch
+            {
+                1 => "Free",
+                2 => "Limited",
+                3 => "Premium",
+                _ => "Free"
+            };
+        }
+
+        _isLoading = false;
+    }
+
+    private void OnTierFilterChanged(ChangeEventArgs e)
+    {
+        _tierFilter = e.Value?.ToString() ?? "";
+    }
+
+    private void OnServiceFilterChanged(ChangeEventArgs e)
+    {
+        _serviceFilter = e.Value?.ToString() ?? "";
+    }
+
+    private void ClearFilters()
+    {
+        _tierFilter = "";
+        _serviceFilter = "";
+    }
+
+    private string GetServiceName(int serviceId)
+    {
+        return _serviceNames.TryGetValue(serviceId, out var name) ? name : $"Service #{serviceId}";
+    }
+
+    private static string UsernameInitial(string? username)
+        => string.IsNullOrWhiteSpace(username) ? "?" : username.Trim()[..1].ToUpperInvariant();
+
+    private static string GetTierClass(string tierName)
+    {
+        return tierName.ToLowerInvariant() switch
+        {
+            "free" => "tier-free",
+            "limited" => "tier-limited",
+            "premium" => "tier-premium",
+            _ => "tier-free"
+        };
+    }
+}

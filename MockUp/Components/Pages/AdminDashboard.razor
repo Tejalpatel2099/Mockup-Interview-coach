@@ -1,0 +1,43 @@
+@page "/admin/dashboard"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using MockUp.Components.Layout
+@using MockUp.Services
+@layout AdminLayout
+@inject CustomerDirectoryService Customers
+@inject TransactionDirectoryService Transactions
+
+<PageTitle>Admin Dashboard - MockUp</PageTitle>
+
+<AuthorizeView>
+    <Authorized Context="auth">
+        <div class="admin-header">
+            <h1>Admin Dashboard</h1>
+            <p>Platform overview for @auth.User.Identity?.Name.</p>
+        </div>
+
+        <div class="admin-stats">
+            <div class="admin-stat-card">
+                <div class="admin-stat-icon">👥</div>
+                <div class="admin-stat-number">@_customerCount</div>
+                <div class="admin-stat-label">Total Customers</div>
+            </div>
+            <div class="admin-stat-card">
+                <div class="admin-stat-icon">💳</div>
+                <div class="admin-stat-number">@_transactionCount</div>
+                <div class="admin-stat-label">Total Transactions</div>
+            </div>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    private int _customerCount;
+    private int _transactionCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _customerCount = await Customers.GetCountAsync();
+        _transactionCount = await Transactions.GetCountAsync();
+    }
+}

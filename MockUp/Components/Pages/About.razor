@@ -1,0 +1,350 @@
+﻿@page "/about"
+@attribute [AllowAnonymous]
+@using MockUp.Components.Layout
+@layout LandingLayout
+
+<PageTitle>About Us - MockUp</PageTitle>
+
+<style>
+    /* Full page (Lo-Fi Study) */
+    body {
+        background: var(--lf-bg-soft);
+    }
+
+    /* Sticky top nav */
+    .lp-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 2rem;
+        border-bottom: 1px solid var(--lf-divider);
+        background: rgba(255, 255, 255, 0.55);
+        backdrop-filter: blur(8px);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        font-family: var(--lf-font-body);
+    }
+
+        .lp-nav .brand {
+            font-family: var(--lf-font-heading);
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--lf-brand-deep);
+            text-decoration: none;
+            letter-spacing: 0.01em;
+        }
+
+            .lp-nav .brand::after {
+                content: ' ⌒';
+                opacity: 0.7;
+            }
+
+    .lp-nav-actions {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    .btn-outline {
+        padding: 0.55rem 1.25rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.6);
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--lf-text);
+        cursor: pointer;
+        text-decoration: none;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .btn-outline:link,
+        .btn-outline:visited {
+            color: var(--lf-text);
+        }
+
+        .btn-outline:hover {
+        }
+
+    .btn-primary {
+        padding: 0.6rem 1.3rem;
+        border: none;
+        border-radius: 10px;
+        background: var(--lf-brand-deep);
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #FFFFFF;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 4px 14px rgba(75, 62, 115, 0.24);
+        transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+    }
+
+        .btn-primary:link,
+        .btn-primary:visited {
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(75, 62, 115, 0.32);
+        }
+
+    .nav-link-about {
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--lf-brand-deep);
+        text-decoration: none;
+        padding: 0.5rem 0;
+        border-bottom: 2px solid var(--lf-brand);
+    }
+
+    /* Hero */
+    .about-hero {
+        text-align: center;
+        padding: 4rem 1.5rem 2rem;
+        max-width: 680px;
+        margin: 0 auto;
+        font-family: var(--lf-font-body);
+        color: var(--lf-text);
+    }
+
+        .about-hero h1 {
+            font-family: var(--lf-font-heading);
+            font-size: 2.2rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.85rem;
+            letter-spacing: -0.01em;
+            line-height: 1.15;
+        }
+
+        .about-hero p {
+            font-size: 1.1rem;
+            font-style: italic;
+            color: var(--lf-text-soft);
+            line-height: 1.7;
+        }
+
+    /* Mission and values sections */
+    .about-section {
+        max-width: 680px;
+        margin: 0 auto 3rem;
+        padding: 0 1.5rem;
+        font-family: var(--lf-font-body);
+    }
+
+        .about-section h2 {
+            font-family: var(--lf-font-heading);
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.85rem;
+        }
+
+        .about-section p {
+            font-size: 1.05rem;
+            color: var(--lf-text);
+            line-height: 1.75;
+        }
+
+    /* Team */
+    .team-section {
+        max-width: 800px;
+        margin: 0 auto 4rem;
+        padding: 0 1.5rem;
+        font-family: var(--lf-font-body);
+    }
+
+        .team-section h2 {
+            font-family: var(--lf-font-heading);
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+    .team-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.25rem;
+    }
+
+    @@media (max-width: 600px) {
+        .team-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .lp-nav {
+            padding: 1rem;
+        }
+    }
+
+    .team-card {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.5rem;
+        text-align: center;
+        transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+        cursor: pointer;
+        box-shadow: var(--lf-shadow);
+    }
+
+        .team-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 28px rgba(111, 90, 153, 0.16);
+        }
+
+    .team-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--lf-brand) 0%, #C9826B 100%);
+        color: #FAF6F0;
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 1.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 0.75rem;
+        box-shadow: 0 4px 14px rgba(75, 62, 115, 0.24);
+    }
+
+    .team-name {
+        font-family: var(--lf-font-heading);
+        font-size: 1.02rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.25rem;
+    }
+
+    .team-role {
+        font-family: var(--lf-font-heading);
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--lf-peach-deep);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.55rem;
+    }
+
+    .team-bio {
+        font-size: 0.95rem;
+        font-style: italic;
+        color: var(--lf-text-soft);
+        line-height: 1.6;
+    }
+
+    /* Tech stack */
+    .tech-stack {
+        max-width: 680px;
+        margin: 0 auto 4rem;
+        padding: 0 1.5rem;
+        font-family: var(--lf-font-body);
+    }
+
+        .tech-stack h2 {
+            font-family: var(--lf-font-heading);
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+    .tech-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+    }
+
+    .tech-item {
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid var(--lf-divider);
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        font-size: 0.95rem;
+    }
+
+        .tech-item strong {
+            font-family: var(--lf-font-heading);
+            color: var(--lf-text);
+            font-weight: 600;
+        }
+
+        .tech-item span {
+            color: var(--lf-text-soft);
+            font-style: italic;
+        }
+</style>
+
+<!-- Navigation bar (same as Home.razor) -->
+<nav class="lp-nav">
+    <a class="brand" href="/">MockUp</a>
+    <div class="lp-nav-actions">
+        <a class="nav-link-about" href="/about">About</a>
+        <a class="btn-outline" href="/login">Log in</a>
+        <a class="btn-primary" href="/signup">Get Started</a>
+    </div>
+</nav>
+
+<section class="about-hero">
+    <h1>About MockUp</h1>
+    <p>We're a team of Seattle University students building the interview coach we wish we had. MockUp uses AI to turn any job listing into a personalized mock interview — so students can practice out loud, get real feedback, and walk into interviews prepared.</p>
+
+ <!-- Seattle University Logo Badge -->
+    <div class="university-badge">
+        <img src="/images/Seattle_University_Logo.png" alt="Seattle University Logo" height="150px" width="150px"/>
+        <div class="university-badge-text">
+            <strong>Seattle University</strong>
+            <p>Built by Computer Science students</p>
+        </div>
+    </div>
+</section>
+
+<section class="about-section">
+    <h2>Why we built this</h2>
+    <p>Career centers are bandwidth-constrained. Practicing with friends produces weak feedback. Professional coaches cost $50–200 per session. Most students end up underprepared for one of the highest-stakes moments in their early career. We built MockUp to make quality interview preparation accessible, affordable, and available on demand for every student.</p>
+</section>
+
+<section class="team-section">
+    <h2>Meet the team</h2>
+    <div class="team-grid">
+        <div class="team-card">
+            <div class="team-avatar">AP</div>
+            <div class="team-name">Alexander Picon</div>
+        </div>
+        <div class="team-card">
+            <div class="team-avatar">TP</div>
+            <div class="team-name">Tejal Patel</div>
+        </div>
+        <div class="team-card">
+            <div class="team-avatar">TL</div>
+            <div class="team-name">Timothy Lee</div>
+        </div>
+        <div class="team-card">
+            <div class="team-avatar">MM</div>
+            <div class="team-name">Mariana Marquez Arce</div>        </div>
+    </div>
+</section>
+
+<section class="tech-stack">
+    <h2>Built with</h2>
+    <div class="tech-grid">
+        <div class="tech-item"><strong>Frontend</strong> <span>— Blazor, C#</span></div>
+        <div class="tech-item"><strong>Backend</strong> <span>— ASP.NET Core</span></div>
+        <div class="tech-item"><strong>Database</strong> <span>— MySQL + MongoDB</span></div>
+        <div class="tech-item"><strong>AI</strong> <span>— Claude API (Anthropic)</span></div>
+        <div class="tech-item"><strong>Hosting</strong> <span>— Azure App Service</span></div>
+        <div class="tech-item"><strong>Voice</strong> <span>— Web Speech API</span></div>
+    </div>
+</section>
+

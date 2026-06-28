@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MockUp — UML Diagrams</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: white; color: #111827; }
+    @media print { .page { page-break-after: always; } .page:last-child { page-break-after: avoid; } }
+    .page { max-width: 850px; margin: 0 auto; padding: 28px 36px; }
+    .page-num { font-size: 11px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+    .page-title { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+    .page-desc { font-size: 13px; color: #6b7280; margin-bottom: 16px; line-height: 1.5; }
+    .note-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 8px 10px; font-size: 11px; color: #1e40af; line-height: 1.4; margin-top: 12px; }
+
+    /* Use Case */
+    .uc-container { border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 20px; background: #fafafa; }
+    .uc-title { text-align: center; font-size: 15px; font-weight: 700; color: #1e1b4b; margin-bottom: 14px; }
+    .uc-layout { display: flex; gap: 20px; align-items: flex-start; }
+    .uc-actor { text-align: center; width: 70px; flex-shrink: 0; }
+    .uc-actor-icon { font-size: 28px; margin-bottom: 2px; }
+    .uc-actor-label { font-size: 11px; font-weight: 700; color: #1e1b4b; }
+    .uc-system-box { border: 1.5px solid #4f46e5; border-radius: 8px; padding: 12px; flex: 1; }
+    .uc-system-label { font-size: 10px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .uc-group-label { font-size: 9px; font-weight: 700; color: #6b7280; margin: 6px 0 3px; }
+    .uc-case { background: white; border: 1px solid #e5e7eb; border-radius: 99px; padding: 4px 14px; margin-bottom: 4px; font-size: 11px; text-align: center; }
+    .uc-case.premium { border-color: #c084fc; background: #faf5ff; }
+    .uc-case-label { font-size: 8px; color: #9333ea; font-weight: 700; }
+
+    /* Class Diagram */
+    .class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .class-card { border: 1.5px solid #1e1b4b; overflow: hidden; }
+    .class-name { background: #1e1b4b; color: white; padding: 6px 10px; font-weight: 700; font-size: 11px; text-align: center; }
+    .class-name.green { background: #166534; }
+    .class-section { padding: 6px 10px; border-bottom: 1px solid #e5e7eb; }
+    .class-section:last-child { border-bottom: none; }
+    .class-section-title { font-size: 8px; font-weight: 700; color: #6b7280; text-transform: uppercase; margin-bottom: 2px; }
+    .class-prop { font-size: 10px; font-family: monospace; color: #374151; padding: 1px 0; }
+    .class-method { font-size: 10px; font-family: monospace; color: #4f46e5; padding: 1px 0; }
+
+    /* Sequence */
+    .seq-container { border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 16px; background: #fafafa; }
+    .seq-title { font-size: 14px; font-weight: 700; color: #1e1b4b; margin-bottom: 12px; text-align: center; }
+    .seq-actors { display: flex; justify-content: space-between; margin-bottom: 10px; }
+    .seq-actor-rect { text-align: center; background: #1e1b4b; color: white; padding: 5px 6px; border-radius: 5px; font-size: 9px; font-weight: 700; }
+    .seq-actor-rect.green { background: #166534; }
+    .seq-actor-rect.indigo { background: #4f46e5; }
+    .seq-step { display: flex; align-items: center; margin-bottom: 3px; }
+    .seq-num { width: 18px; height: 18px; background: #4f46e5; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; flex-shrink: 0; margin-right: 8px; }
+    .seq-text { font-size: 11px; }
+    .seq-label { font-size: 9px; color: #6b7280; margin-left: 26px; margin-bottom: 5px; }
+  </style>
+</head>
+<body>
+
+<!-- PAGE 1: Use Case -->
+<div class="page">
+  <div class="page-num">UML Diagram — Page 1 of 3</div>
+  <div class="page-title">Use Case Diagram</div>
+  <div class="page-desc">Actions available to each actor (Customer and Admin) within MockUp.</div>
+  <div class="uc-container">
+    <div class="uc-title">MockUp — Use Cases</div>
+    <div class="uc-layout">
+      <div class="uc-actor"><div class="uc-actor-icon">&#128100;</div><div class="uc-actor-label">Customer</div></div>
+      <div class="uc-system-box">
+        <div class="uc-system-label">MockUp System</div>
+        <div class="uc-group-label">Account</div>
+        <div class="uc-case">Create Account (Sign Up)</div>
+        <div class="uc-case">Log In</div>
+        <div class="uc-case">Update Profile</div>
+        <div class="uc-case">Delete Account</div>
+        <div class="uc-case">Select Subscription Tier</div>
+        <div class="uc-group-label">Interview Prep</div>
+        <div class="uc-case">Submit Job Listing</div>
+        <div class="uc-case">Upload Resume</div>
+        <div class="uc-case">View Company Research Brief</div>
+        <div class="uc-case">View Interview Plan</div>
+        <div class="uc-case premium"><div class="uc-case-label">PREMIUM</div>Start Voice Mock Interview</div>
+        <div class="uc-case">View Feedback Report</div>
+        <div class="uc-case">View Transaction History</div>
+        <div class="uc-case">View Progress / History</div>
+        <div class="uc-group-label">Admin Only</div>
+        <div class="uc-case">View All Customers</div>
+        <div class="uc-case">View All Transactions</div>
+        <div class="uc-case">View Service/Product Catalog</div>
+        <div class="uc-case">Monitor Usage by Tier</div>
+      </div>
+      <div class="uc-actor"><div class="uc-actor-icon">&#128119;</div><div class="uc-actor-label">Admin</div></div>
+    </div>
+  </div>
+  <div class="note-box"><strong>Tier restrictions:</strong> Voice Mock Interview is only available to Limited (3/month) and Premium (unlimited). Freemium gets Job Listing Analysis (2/month) and Company Research (1/month). All service usage records a Transaction.</div>
+</div>
+
+<!-- PAGE 2: Class Diagram -->
+<div class="page">
+  <div class="page-num">UML Diagram — Page 2 of 3</div>
+  <div class="page-title">Class Diagram</div>
+  <div class="page-desc">Models and their properties/methods. Dark blue = MySQL, green = MongoDB.</div>
+  <div class="class-grid">
+    <div class="class-card">
+      <div class="class-name">Customer</div>
+      <div class="class-section">
+        <div class="class-section-title">Properties</div>
+        <div class="class-prop">+ Id : int</div>
+        <div class="class-prop">+ Username : string</div>
+        <div class="class-prop">+ PasswordHash : string</div>
+        <div class="class-prop">+ FullName : string</div>
+        <div class="class-prop">+ Email : string</div>
+        <div class="class-prop">+ TierId : int</div>
+        <div class="class-prop">+ Tier : SubscriptionTier</div>
+        <div class="class-prop">+ Transactions : List&lt;Transaction&gt;</div>
+        <div class="class-prop">+ CreatedAt : DateTime</div>
+      </div>
+      <div class="class-section">
+        <div class="class-section-title">Methods</div>
+        <div class="class-method">+ Create() + Read(id) + Update() + Delete()</div>
+      </div>
+    </div>
+    <div class="class-card">
+      <div class="class-name">SubscriptionTier</div>
+      <div class="class-section">
+        <div class="class-section-title">Properties</div>
+        <div class="class-prop">+ Id : int</div>
+        <div class="class-prop">+ Name : string</div>
+        <div class="class-prop">+ Description : string</div>
+        <div class="class-prop">+ MonthlyPrice : decimal</div>
+        <div class="class-prop">+ MaxJobAnalyses : int</div>
+        <div class="class-prop">+ MaxCompanyBriefs : int</div>
+        <div class="class-prop">+ MaxVoiceInterviews : int</div>
+        <div class="class-prop">+ FeedbackLevel : string</div>
+      </div>
+      <div class="class-section">
+        <div class="class-section-title">Methods</div>
+        <div class="class-method">+ GetAll() + GetById(id)</div>
+      </div>
+    </div>
+    <div class="class-card">
+      <div class="class-name">ServiceOrProduct</div>
+      <div class="class-section">
+        <div class="class-section-title">Properties</div>
+        <div class="class-prop">+ Id : int</div>
+        <div class="class-prop">+ Name : string</div>
+        <div class="class-prop">+ Description : string</div>
+        <div class="class-prop">+ Category : string</div>
+        <div class="class-prop">+ Value : decimal</div>
+        <div class="class-prop">+ IsPremiumOnly : bool</div>
+        <div class="class-prop">+ IsAvailable : bool</div>
+      </div>
+      <div class="class-section">
+        <div class="class-section-title">Methods</div>
+        <div class="class-method">+ Create() + Read(id) + Update() + Delete()</div>
+      </div>
+    </div>
+    <div class="class-card">
+      <div class="class-name">Transaction</div>
+      <div class="class-section">
+        <div class="class-section-title">Properties</div>
+        <div class="class-prop">+ Id : int</div>
+        <div class="class-prop">+ CustomerId : int</div>
+        <div class="class-prop">+ Customer : Customer</div>
+        <div class="class-prop">+ ServiceOrProductId : int</div>
+        <div class="class-prop">+ ServiceOrProduct : ServiceOrProduct</div>
+        <div class="class-prop">+ TransactionDate : DateTime</div>
+        <div class="class-prop">+ ValueAtTime : decimal</div>
+        <div class="class-prop">+ TierAtTime : string</div>
+      </div>
+      <div class="class-section">
+        <div class="class-section-title">Methods</div>
+        <div class="class-method">+ Create() + GetByCustomerId(id) + GetAll()</div>
+      </div>
+    </div>
+    <div class="class-card">
+      <div class="class-name green">InterviewSession (MongoDB)</div>
+      <div class="class-section">
+        <div class="class-section-title">Properties</div>
+        <div class="class-prop">+ Id : ObjectId</div>
+        <div class="class-prop">+ CustomerId : int</div>
+        <div class="class-prop">+ JobTitle : string</div>
+        <div class="class-prop">+ CompanyName : string</div>
+        <div class="class-prop">+ JobDescription : string</div>
+        <div class="class-prop">+ ResumeUrl : string</div>
+        <div class="class-prop">+ Status : string</div>
+      </div>
+    </div>
+    <div class="class-card">
+      <div class="class-name green">FeedbackReport (MongoDB)</div>
+      <div class="class-section">
+        <div class="class-section-title">Properties</div>
+        <div class="class-prop">+ Id : ObjectId</div>
+        <div class="class-prop">+ TranscriptId : ObjectId</div>
+        <div class="class-prop">+ CustomerId : int</div>
+        <div class="class-prop">+ OverallScore : int</div>
+        <div class="class-prop">+ Categories : List&lt;Category&gt;</div>
+        <div class="class-prop">+ Strengths : List&lt;string&gt;</div>
+        <div class="class-prop">+ FillerWords : Dictionary</div>
+      </div>
+    </div>
+  </div>
+  <div class="note-box"><strong>Color coding:</strong> Dark blue = MySQL (Entity Framework). Green = MongoDB (MongoDB.Driver). MongoDB models are accessed through service classes.</div>
+</div>
+
+<!-- PAGE 3: Sequence Diagram -->
+<div class="page">
+  <div class="page-num">UML Diagram — Page 3 of 3</div>
+  <div class="page-title">Sequence Diagram</div>
+  <div class="page-desc">End-to-end flow: customer creates a mock interview session through to receiving a feedback report.</div>
+  <div class="seq-container">
+    <div class="seq-title">Customer Completes a Mock Interview Session</div>
+    <div class="seq-actors">
+      <div class="seq-actor-rect">Customer</div>
+      <div class="seq-actor-rect indigo">Frontend (Blazor)</div>
+      <div class="seq-actor-rect indigo">Backend (API)</div>
+      <div class="seq-actor-rect green">External Services</div>
+      <div class="seq-actor-rect">Databases</div>
+    </div>
+    <div class="seq-step"><div class="seq-num">1</div><div class="seq-text"><strong>Customer</strong> pastes job listing + company name</div></div>
+    <div class="seq-label">POST /api/sessions — job title, company, description</div>
+    <div class="seq-step"><div class="seq-num">2</div><div class="seq-text"><strong>Backend</strong> saves session to MongoDB</div></div>
+    <div class="seq-label">interviewSessions.insertOne() — status: "researching"</div>
+    <div class="seq-step"><div class="seq-num">3</div><div class="seq-text"><strong>Backend</strong> calls Bing Search API for company info</div></div>
+    <div class="seq-label">GET bing.microsoft.com/v7.0/search?q={company}</div>
+    <div class="seq-step"><div class="seq-num">4</div><div class="seq-text"><strong>Backend</strong> sends results + listing to AI API</div></div>
+    <div class="seq-label">POST api.openai.com — generate company brief + interview questions</div>
+    <div class="seq-step"><div class="seq-num">5</div><div class="seq-text"><strong>Backend</strong> saves research + questions to MongoDB</div></div>
+    <div class="seq-label">companyResearch.insertOne() — status → "ready"</div>
+    <div class="seq-step"><div class="seq-num">6</div><div class="seq-text"><strong>Backend</strong> records Transaction in MySQL</div></div>
+    <div class="seq-label">INSERT INTO Transactions — "Job Listing Analysis"</div>
+    <div class="seq-step"><div class="seq-num">7</div><div class="seq-text"><strong>Customer</strong> starts voice mock interview</div></div>
+    <div class="seq-label">Browser captures mic → sends to Azure Speech Service</div>
+    <div class="seq-step"><div class="seq-num">8</div><div class="seq-text"><strong>Azure Speech</strong> returns live transcription</div></div>
+    <div class="seq-label">STT streaming → displayed in real time</div>
+    <div class="seq-step"><div class="seq-num">9</div><div class="seq-text"><strong>Customer</strong> finishes → transcript saved to MongoDB</div></div>
+    <div class="seq-label">interviewTranscripts.insertOne()</div>
+    <div class="seq-step"><div class="seq-num">10</div><div class="seq-text"><strong>Backend</strong> sends transcript to AI API for feedback</div></div>
+    <div class="seq-label">POST api.openai.com — analyze, score, generate tips</div>
+    <div class="seq-step"><div class="seq-num">11</div><div class="seq-text"><strong>Backend</strong> saves feedback to MongoDB</div></div>
+    <div class="seq-label">feedbackReports.insertOne()</div>
+    <div class="seq-step"><div class="seq-num">12</div><div class="seq-text"><strong>Backend</strong> records Transactions in MySQL</div></div>
+    <div class="seq-label">INSERT INTO Transactions — "Voice Mock Interview" + "Feedback Report"</div>
+    <div class="seq-step"><div class="seq-num">13</div><div class="seq-text"><strong>Customer</strong> views feedback report</div></div>
+    <div class="seq-label">GET /api/feedback/{id} — scores, strengths, tips</div>
+  </div>
+  <div class="note-box"><strong>External services in this flow:</strong> (1) Bing Search API — company research, (2) OpenAI/Claude API — question generation + feedback, (3) Azure Speech Service — voice transcription. All 3 requirements covered.</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,564 @@
+@page "/signup"
+@attribute [AllowAnonymous]
+@using System.ComponentModel.DataAnnotations
+@using MockUp.Components.Layout
+@using MockUp.Models
+@layout LandingLayout
+@inject NavigationManager Navigation
+@inject CustomerSignupService SignupService
+
+<PageTitle>Sign Up - MockUp</PageTitle>
+
+<style>
+    /* Full page (Lo-Fi Study) */
+    .auth-page {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .auth-page::before {
+            content: '';
+            position: absolute;
+            top: -120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 720px;
+            height: 720px;
+            background: radial-gradient(circle, rgba(245, 214, 191, 0.32) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+    /* Two-column card */
+    .auth-card {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        max-width: 1000px;
+        width: 100%;
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(111, 90, 153, 0.14);
+        position: relative;
+        z-index: 1;
+        min-height: 560px;
+    }
+
+    /* Left brand panel — warm lavender wash */
+    .auth-brand-panel {
+        background: linear-gradient(135deg, #6F5A99 0%, #8A6FB0 55%, #C9826B 100%);
+        color: #FAF6F0;
+        padding: 3rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        font-family: var(--lf-font-body);
+    }
+
+        .auth-brand-panel::before {
+            content: '';
+            position: absolute;
+            top: -70px;
+            right: -70px;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.10);
+        }
+
+        .auth-brand-panel::after {
+            content: '';
+            position: absolute;
+            bottom: -50px;
+            left: -50px;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+    .brand-logo,
+    .brand-logo:link,
+    .brand-logo:visited,
+    .brand-logo:hover,
+    .brand-logo:focus,
+    .brand-logo:active {
+        font-family: var(--lf-font-heading);
+        font-size: 1.45rem;
+        font-weight: 600;
+        color: #FAF6F0;
+        text-decoration: none;
+        margin-bottom: 2rem;
+        display: block;
+        letter-spacing: 0.01em;
+    }
+
+        .brand-logo::after {
+            content: ' ⌒';
+            opacity: 0.7;
+        }
+
+    .auth-brand-panel h2 {
+        font-family: var(--lf-font-heading);
+        font-size: 1.65rem;
+        font-weight: 600;
+        line-height: 1.3;
+        margin-bottom: 0.85rem;
+        color: #FAF6F0;
+    }
+
+    .auth-brand-tagline {
+        font-size: 1.02rem;
+        font-style: italic;
+        opacity: 0.92;
+        line-height: 1.55;
+        margin-bottom: 2rem;
+    }
+
+    /* Feature list */
+    .brand-features {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+        .brand-features li {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.98rem;
+            opacity: 0.95;
+        }
+
+    .brand-check {
+        width: 1.4rem;
+        height: 1.4rem;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.22);
+        color: #FAF6F0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        flex-shrink: 0;
+        font-weight: 600;
+    }
+
+    /* Tier pills */
+    .tier-pills {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 2rem;
+        flex-wrap: wrap;
+    }
+
+    .tier-pill {
+        font-family: var(--lf-font-heading);
+        padding: 0.3rem 0.8rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.18);
+        color: #FAF6F0;
+        font-size: 0.72rem;
+        font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    /* Right form panel */
+    .auth-form-panel {
+        padding: 3rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.55);
+    }
+
+        .auth-form-panel h1 {
+            font-family: var(--lf-font-heading);
+            font-size: 1.55rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.35rem;
+        }
+
+    .auth-subtitle {
+        color: var(--lf-text-soft);
+        font-size: 1rem;
+        font-style: italic;
+        margin-bottom: 1.75rem;
+    }
+
+    /* Two-column name row */
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+        .form-group label {
+            display: block;
+            font-family: var(--lf-font-heading);
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.72rem 0.9rem;
+            border: 1px solid var(--lf-divider);
+            border-radius: 10px;
+            font-family: var(--lf-font-body);
+            font-size: 0.98rem;
+            background: rgba(255, 255, 255, 0.65);
+            color: var(--lf-text);
+            transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+
+            .form-group input:focus {
+                outline: none;
+                border-color: var(--lf-brand);
+                box-shadow: 0 0 0 3px rgba(111, 90, 153, 0.18);
+                background: rgba(255, 255, 255, 0.9);
+            }
+
+    /* Primary submit */
+    .btn-submit {
+        width: 100%;
+        padding: 0.95rem;
+        background: var(--lf-brand-deep);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 12px;
+        font-family: var(--lf-font-heading);
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 0.5rem;
+        transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+        box-shadow: 0 4px 18px rgba(75, 62, 115, 0.28);
+    }
+
+        .btn-submit:link,
+        .btn-submit:visited {
+            color: #FFFFFF;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 22px rgba(75, 62, 115, 0.36);
+        }
+
+    .external-auth-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .btn-google,
+    .btn-linkedin {
+        width: 100%;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        padding: 0.72rem 1rem;
+        border-radius: 12px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.95rem;
+        font-weight: 500;
+        text-decoration: none;
+        transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, color 0.15s;
+    }
+
+    .btn-google {
+        background: rgba(255, 255, 255, 0.85);
+        color: var(--lf-text);
+        border: 1px solid var(--lf-divider);
+    }
+
+        .btn-google:link,
+        .btn-google:visited {
+            color: var(--lf-text);
+        }
+
+        .btn-google:hover {
+            box-shadow: 0 4px 14px rgba(111, 90, 153, 0.12);
+            text-decoration: none;
+        }
+
+        .btn-google:active {
+            background: rgba(245, 214, 191, 0.32);
+            box-shadow: inset 0 1px 2px rgba(75, 62, 115, 0.18);
+        }
+
+    .btn-linkedin {
+        background: rgba(255, 255, 255, 0.85);
+        color: var(--lf-text);
+        border: 1px solid var(--lf-divider);
+    }
+
+        .btn-linkedin:link,
+        .btn-linkedin:visited {
+            color: var(--lf-text);
+        }
+
+        .btn-linkedin:hover {
+            box-shadow: 0 4px 14px rgba(111, 90, 153, 0.12);
+            text-decoration: none;
+        }
+
+        .btn-linkedin:active {
+            background: rgba(245, 214, 191, 0.32);
+            box-shadow: inset 0 1px 2px rgba(75, 62, 115, 0.18);
+        }
+
+    .google-logo,
+    .linkedin-logo {
+        width: 1.125rem;
+        height: 1.125rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+        .google-logo svg,
+        .linkedin-logo svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+    .linkedin-badge {
+        filter: drop-shadow(0 1px 1px rgba(75, 62, 115, 0.2));
+    }
+
+    .auth-footer {
+        text-align: center;
+        margin-top: 1.25rem;
+        color: var(--lf-text-soft);
+        font-size: 0.95rem;
+    }
+
+        .auth-footer a:link,
+        .auth-footer a:visited {
+            color: var(--lf-brand-deep);
+            font-family: var(--lf-font-heading);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+            .auth-footer a:hover {
+                text-decoration: underline;
+            }
+
+    /* Divider */
+    .auth-divider {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 1rem 0;
+        font-family: var(--lf-font-heading);
+        color: var(--lf-muted);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--lf-divider);
+        }
+
+    /* Status messages */
+    .status-message {
+        margin-bottom: 1rem;
+        padding: 0.8rem 1rem;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        font-style: italic;
+    }
+
+    .status-error {
+        background: rgba(232, 180, 184, 0.32);
+        color: var(--lf-rose-deep);
+        border: 1px solid rgba(161, 72, 86, 0.32);
+    }
+
+    @@media (max-width: 768px) {
+        .auth-card {
+            grid-template-columns: 1fr;
+        }
+
+        .auth-brand-panel {
+            padding: 2rem;
+            min-height: 200px;
+        }
+
+        .auth-form-panel {
+            padding: 2rem;
+        }
+
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="auth-page">
+    <div class="auth-card">
+
+        <!-- Left panel -->
+        <div class="auth-brand-panel">
+            <a class="brand-logo" href="/">MockUp</a>
+            <h2>Your AI interview coach is ready.</h2>
+            <p class="auth-brand-tagline">
+                Company-specific mock interviews with voice practice and instant AI feedback.
+            </p>
+            <ul class="brand-features">
+                <li><span class="brand-check">✓</span> AI-generated company research brief</li>
+                <li><span class="brand-check">✓</span> Tailored interview questions for your role</li>
+                <li><span class="brand-check">✓</span> Live voice transcription while you practice</li>
+                <li><span class="brand-check">✓</span> Resume alignment and elevator pitch</li>
+                <li><span class="brand-check">✓</span> Track your sessions and progress</li>
+            </ul>
+            <div class="tier-pills">
+                <span class="tier-pill">✦ Free</span>
+                <span class="tier-pill">⚡ Limited</span>
+                <span class="tier-pill">👑 Premium</span>
+            </div>
+        </div>
+
+        <!-- Right panel -->
+        <div class="auth-form-panel">
+            <h1>Create your account</h1>
+            <p class="auth-subtitle">Start practicing for your next interview - it's free</p>
+
+            @if (!string.IsNullOrWhiteSpace(StatusMessage))
+            {
+                <div class="status-message status-error">@StatusMessage</div>
+            }
+
+            <form method="post" action="/auth/signup" data-enhance="false">
+
+                <!-- First + Last name side by side -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="firstName">First Name</label>
+                        <input id="firstName" name="firstName" type="text"
+                               placeholder="First name" required maxlength="50"
+                               autocomplete="given-name" />
+                    </div>
+                    <div class="form-group">
+                        <label for="lastName">Last Name</label>
+                        <input id="lastName" name="lastName" type="text"
+                               placeholder="Last name" required maxlength="50"
+                               autocomplete="family-name" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input id="username" name="username" type="text"
+                           placeholder="Choose a username" required minlength="3" maxlength="50"
+                           autocomplete="username" />
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input id="email" name="email" type="email"
+                           placeholder="name@example.com" required maxlength="50"
+                           autocomplete="email" />
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input id="password" name="password" type="password"
+                           placeholder="At least 8 characters" required minlength="8" maxlength="100"
+                           autocomplete="new-password" />
+                </div>
+
+                <button type="submit" class="btn-submit">Create account &rarr;</button>
+            </form>
+
+            <div class="auth-divider">or</div>
+
+            <div class="external-auth-buttons">
+                <a class="btn-google" href="/auth/google?source=signup">
+                    <span class="google-logo" aria-hidden="true">
+                        <svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                            <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z" />
+                            <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.71H.94v2.33A9 9 0 0 0 9 18Z" />
+                            <path fill="#FBBC05" d="M3.96 10.71A5.41 5.41 0 0 1 3.68 9c0-.59.1-1.16.28-1.71V4.96H.94A9 9 0 0 0 0 9c0 1.45.34 2.82.94 4.04l3.02-2.33Z" />
+                            <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.43 1.35L15.02 2.34A8.66 8.66 0 0 0 9 0 9 9 0 0 0 .94 4.96l3.02 2.33C4.67 5.16 6.66 3.58 9 3.58Z" />
+                        </svg>
+                    </span>
+                    <span>Sign up with Google</span>
+                </a>
+
+                <a class="btn-linkedin" href="/auth/linkedin?source=signup">
+                    <span class="linkedin-logo" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                            <rect class="linkedin-badge" x="2" y="2" width="20" height="20" rx="3.5" fill="#0A66C2" />
+                            <circle cx="8" cy="8" r="1.4" fill="#FFFFFF" />
+                            <path fill="#FFFFFF" d="M6.7 10.2h2.5V18H6.7v-7.8Zm3.9 0h2.4v1.1h.1c.3-.6 1.1-1.3 2.3-1.3 2.5 0 3 1.7 3 3.8V18h-2.5v-3.7c0-.9 0-2-1.2-2s-1.4 1-1.4 1.9V18h-2.5v-7.8Z" />
+                        </svg>
+                    </span>
+                    <span>Sign up with LinkedIn</span>
+                </a>
+            </div>
+
+            <div class="auth-footer">
+                Already have an account? <a href="/login">Log in</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+
+    private string? StatusMessage => Error switch
+    {
+        "duplicate_username" => "Username already exists",
+        "duplicate_email" => "An account already exists with this email",
+        "invalid_input" => "Please complete all required fields",
+        "google_auth_cancelled" => "Google sign-up was cancelled",
+        "google_auth_failed" => "Google sign-up failed. Please try again",
+        "google_not_configured" => "Google sign-up is not configured yet",
+        "linkedin_auth_cancelled" => "LinkedIn sign-up was cancelled",
+        "linkedin_auth_failed" => "LinkedIn sign-up failed. Please try again",
+        "linkedin_not_configured" => "LinkedIn sign-up is not configured yet",
+        "signup_failed" => "Signup failed. Please try again",
+        _ => null
+    };
+}

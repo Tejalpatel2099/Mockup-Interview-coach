@@ -1,0 +1,733 @@
+﻿@page "/profile/edit"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using MockUp.Components.Layout
+@using MockUp.Models
+@using MockUp.Services
+@using System.Security.Claims
+@using System.Text.RegularExpressions
+@layout LandingLayout
+@inject CustomerProfileService ProfileService
+@inject MySqlSubscriptionTierService TierService
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Edit Profile - MockUp</PageTitle>
+
+<style>
+    /* Two-column shell (Lo-Fi Study) */
+    .dashboard-layout {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        min-height: 100vh;
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+    }
+
+    /* Sidebar */
+    .sidebar {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(8px);
+        padding: 1.5rem 0.75rem;
+        border-right: 1px solid var(--lf-divider);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+    }
+
+    .sidebar-brand {
+        font-family: var(--lf-font-heading);
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--lf-brand-deep);
+        padding: 0 0.75rem 1.75rem;
+        text-decoration: none;
+        display: block;
+        letter-spacing: 0.01em;
+    }
+
+        .sidebar-brand::after {
+            content: ' ⌒';
+            opacity: 0.7;
+        }
+
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.6rem 0.75rem;
+        margin-bottom: 0.25rem;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        color: var(--lf-text);
+        text-decoration: none;
+        font-size: 0.92rem;
+        font-weight: 500;
+        transition: background 0.15s, color 0.15s;
+    }
+
+        .sidebar-link:link,
+        .sidebar-link:visited {
+            color: var(--lf-text);
+        }
+
+        .sidebar-link:hover {
+        }
+
+        .sidebar-link.active {
+            background: rgba(245, 214, 191, 0.42);
+            color: var(--lf-brand-deep);
+            font-weight: 600;
+            box-shadow: inset 3px 0 0 var(--lf-brand);
+        }
+
+    .sidebar-link-icon {
+        font-size: 1rem;
+    }
+
+    .sidebar-user {
+        position: absolute;
+        bottom: 1.25rem;
+        left: 0.75rem;
+        right: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.7rem;
+        background: rgba(255, 255, 255, 0.55);
+        border-radius: 12px;
+        border: 1px solid var(--lf-card-border);
+    }
+
+    .sidebar-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--lf-brand) 0%, #C9826B 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FAF6F0;
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 0.75rem;
+        flex-shrink: 0;
+    }
+
+    .sidebar-user-name {
+        font-family: var(--lf-font-heading);
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--lf-text);
+    }
+
+    .sidebar-user-tier {
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        color: var(--lf-brand-deep);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .btn-logout {
+        padding: 0.55rem 1.25rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.6);
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--lf-text);
+        cursor: pointer;
+        text-decoration: none;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .btn-logout:link,
+        .btn-logout:visited {
+            color: var(--lf-text);
+        }
+
+        .btn-logout:hover {
+        }
+
+    /* Main */
+    .main-content {
+        padding: 2rem 2.5rem;
+        overflow-y: auto;
+    }
+
+    .profile-header {
+        margin-bottom: 1.75rem;
+    }
+
+        .profile-header h1 {
+            font-family: var(--lf-font-heading);
+            font-size: 1.7rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.3rem;
+        }
+
+        .profile-header p {
+            color: var(--lf-text-soft);
+            font-size: 1rem;
+            font-style: italic;
+        }
+
+    /* Avatar header */
+    .profile-avatar-section {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        padding: 1.25rem 1.5rem;
+        background: linear-gradient(135deg, rgba(243, 234, 251, 0.7), rgba(245, 214, 191, 0.55));
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        margin-bottom: 1rem;
+        max-width: 520px;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .profile-avatar-large {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--lf-brand) 0%, #C9826B 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FAF6F0;
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 1.45rem;
+        flex-shrink: 0;
+        box-shadow: 0 4px 14px rgba(75, 62, 115, 0.24);
+    }
+
+    .profile-avatar-name {
+        font-family: var(--lf-font-heading);
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.2rem;
+    }
+
+    .profile-avatar-meta {
+        font-size: 0.92rem;
+        color: var(--lf-text-soft);
+        font-style: italic;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+
+    .profile-tier-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.7rem;
+        background: rgba(181, 201, 154, 0.32);
+        color: var(--lf-matcha-deep);
+        border: 1px solid rgba(95, 122, 60, 0.32);
+        border-radius: 999px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-top: 0.35rem;
+        width: fit-content;
+        font-style: normal;
+    }
+
+    /* Form card */
+    .profile-card {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.5rem;
+        max-width: 520px;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .form-group {
+        margin-bottom: 1.1rem;
+    }
+
+        .form-group label {
+            display: block;
+            font-family: var(--lf-font-heading);
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+    .form-input {
+        width: 100%;
+        padding: 0.72rem 0.9rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        font-family: var(--lf-font-body);
+        font-size: 0.98rem;
+        box-sizing: border-box;
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--lf-text);
+        transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--lf-brand);
+            box-shadow: 0 0 0 3px rgba(111, 90, 153, 0.18);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .form-input:disabled {
+            background: rgba(243, 234, 251, 0.35);
+            color: var(--lf-muted);
+            cursor: not-allowed;
+        }
+
+    /* Action buttons */
+    .btn-save {
+        padding: 0.75rem 1.5rem;
+        background: var(--lf-brand-deep);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+        box-shadow: 0 4px 14px rgba(75, 62, 115, 0.24);
+    }
+
+        .btn-save:hover:not(:disabled) {
+            background: var(--lf-brand);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(75, 62, 115, 0.32);
+        }
+
+        .btn-save:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+    .btn-cancel {
+        padding: 0.7rem 1.5rem;
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--lf-text);
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        margin-right: 0.5rem;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .btn-cancel:link,
+        .btn-cancel:visited {
+            color: var(--lf-text);
+        }
+
+        .btn-cancel:hover {
+        }
+
+    .btn-row {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1.25rem;
+    }
+
+    /* Alerts */
+    .alert {
+        padding: 0.8rem 1rem;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        font-style: italic;
+        margin-bottom: 1rem;
+    }
+
+    .alert-success {
+        background: rgba(181, 201, 154, 0.32);
+        border: 1px solid rgba(95, 122, 60, 0.32);
+        color: var(--lf-matcha-deep);
+    }
+
+    .alert-error {
+        background: rgba(232, 180, 184, 0.32);
+        border: 1px solid rgba(161, 72, 86, 0.32);
+        color: var(--lf-rose-deep);
+    }
+
+    .profile-info {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.7rem 0.9rem;
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        font-size: 0.95rem;
+        color: var(--lf-text-soft);
+        margin-bottom: 1.1rem;
+    }
+
+        .profile-info strong {
+            font-family: var(--lf-font-heading);
+            color: var(--lf-text);
+            font-weight: 600;
+        }
+
+    /* Delete account */
+    .delete-section {
+        background: rgba(232, 180, 184, 0.18);
+        border: 1px solid rgba(161, 72, 86, 0.32);
+        border-radius: var(--lf-radius);
+        padding: 1.5rem;
+        max-width: 520px;
+        margin-top: 1.5rem;
+    }
+
+        .delete-section h2 {
+            font-family: var(--lf-font-heading);
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--lf-rose-deep);
+            margin-bottom: 0.35rem;
+        }
+
+    .delete-section-desc {
+        font-size: 0.95rem;
+        font-style: italic;
+        color: var(--lf-text-soft);
+        margin-bottom: 1rem;
+    }
+
+    .btn-delete {
+        padding: 0.6rem 1.25rem;
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--lf-rose-deep);
+        border: 1px solid rgba(161, 72, 86, 0.4);
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+    }
+
+        .btn-delete:hover {
+        }
+
+    .delete-confirm {
+        background: rgba(232, 180, 184, 0.32);
+        border: 1px solid rgba(161, 72, 86, 0.4);
+        border-radius: 10px;
+        padding: 1rem;
+    }
+
+    .delete-warning {
+        color: var(--lf-rose-deep);
+        font-size: 0.95rem;
+        font-style: italic;
+        font-weight: 500;
+        margin-bottom: 0.75rem;
+    }
+
+    .btn-delete-confirm {
+        padding: 0.6rem 1.25rem;
+        background: var(--lf-rose-deep);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+
+        .btn-delete-confirm:hover {
+        }
+
+        .btn-delete-confirm:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+</style>
+
+<div class="dashboard-layout">
+    <AuthorizeView>
+        <Authorized Context="auth">
+            <aside class="sidebar">
+                <a class="sidebar-brand" href="/">MockUp</a>
+
+                <a class="sidebar-link" href="/dashboard">
+                    <span class="sidebar-link-icon">📊</span> Dashboard
+                </a>
+                <a class="sidebar-link" href="/interviews/new">
+                    <span class="sidebar-link-icon">✨</span> New Interview
+                </a>
+                <a class="sidebar-link" href="/interviews/history">
+                    <span class="sidebar-link-icon">📜</span> History
+                </a>
+                <a class="sidebar-link" href="/transactions">
+                    <span class="sidebar-link-icon">📜</span> Transactions
+                </a>
+                <a class="sidebar-link active" href="/profile/edit">
+                    <span class="sidebar-link-icon">👤</span> Profile
+                </a>
+
+                <div class="sidebar-user">
+                    <div class="sidebar-avatar">@UsernameInitial(auth.User.Identity?.Name)</div>
+                    <div>
+                        <div class="sidebar-user-name">@auth.User.Identity?.Name</div>
+                        <div class="sidebar-user-tier">@_tierName</div>
+                        <div>
+                            <form method="post" action="/auth/logout" data-enhance="false">
+                                <button type="submit" class="btn-logout">Log out</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="main-content">
+                <div class="profile-header">
+                    <h1>Edit Profile</h1>
+                    <p>Update your personal information.</p>
+                </div>
+
+                @if (!string.IsNullOrEmpty(_successMessage))
+                {
+                    <div class="alert alert-success">@_successMessage</div>
+                }
+
+                @if (!string.IsNullOrEmpty(_errorMessage))
+                {
+                    <div class="alert alert-error">@_errorMessage</div>
+                }
+
+                @if (_customer is not null)
+                {
+                    <div class="profile-avatar-section">
+                        <div class="profile-avatar-large">@UsernameInitial(_customer.Username)</div>
+                        <div>
+                            <div class="profile-avatar-name">@_customer.FirstName @_customer.LastName</div>
+                            <div class="profile-avatar-meta">
+                                <span>@@@_customer.Username</span>
+                                <span>Member since @_customer.CreatedAt.ToString("MMMM yyyy")</span>
+                            </div>
+                            <div class="profile-tier-badge">⭐ @_tierName plan</div>
+                        </div>
+                    </div>
+                    <div class="profile-card">
+                        <div class="profile-info">
+                            <span>Username:</span>
+                            <strong>@_customer.Username</strong>
+                            <span>— cannot be changed</span>
+                        </div>
+
+                        <div class="profile-info">
+                            <span>Member since:</span>
+                            <strong>@_customer.CreatedAt.ToString("MMMM d, yyyy")</strong>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                            <label>First Name</label>
+                            <input class="form-input" @bind="_firstName" placeholder="Enter your first name" />
+                        </div>
+
+                        <div class="form-group">
+                            <label>Last Name</label>
+                            <input class="form-input" @bind="_lastName" placeholder="Enter your last name" />
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input class="form-input" type="email" @bind="_email" placeholder="Enter your email" />
+                        </div>
+
+                        <div class="btn-row">
+                            <a class="btn-cancel" href="/profile">Cancel</a>
+                            <button class="btn-save" @onclick="SaveProfile" disabled="@_isSaving">
+                                @(_isSaving ? "Saving..." : "Save changes")
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="delete-section">
+                        <h2>Danger zone</h2>
+                        <div class="delete-section-desc">Permanently delete your account and all associated data. This cannot be undone.</div>
+
+                        @if (!_showDeleteConfirm)
+                        {
+                            <button class="btn-delete" @onclick="ShowDeleteConfirm">
+                                Delete my account
+                            </button>
+                        }
+                        else
+                        {
+                            <div class="delete-confirm">
+                                <div class="delete-warning">Are you sure? This will permanently delete your account, your profile, and all your interview history. This action cannot be undone.</div>
+                                <div class="btn-row">
+                                    <button class="btn-cancel" @onclick="HideDeleteConfirm">
+                                        Cancel
+                                    </button>
+                                    <form method="post" action="/account/delete" data-enhance="false">
+                                        <button type="submit" class="btn-delete-confirm">
+                                            Yes, delete my account permanently
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else if (_isLoading)
+                {
+                    <div class="profile-card">
+                        <p style="color: var(--text-muted);">Loading profile...</p>
+                    </div>
+                }
+            </main>
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    private Customer? _customer;
+    private string _firstName = "";
+    private string _lastName = "";
+    private string _email = "";
+    private string _tierName = "";
+    private string? _successMessage;
+    private string? _errorMessage;
+    private bool _isLoading = true;
+    private bool _isSaving;
+    private bool _showDeleteConfirm;
+
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.Equals(Error, "delete_failed", StringComparison.Ordinal))
+        {
+            _errorMessage = "Could not delete your account. Please try again.";
+        }
+
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        var idClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(idClaim, out var customerId))
+        {
+            _errorMessage = "Could not identify your account.";
+            _isLoading = false;
+            return;
+        }
+
+        _customer = await ProfileService.GetByIdAsync(customerId);
+        if (_customer is null)
+        {
+            _errorMessage = "Customer profile not found.";
+            _isLoading = false;
+            return;
+        }
+
+        _firstName = _customer.FirstName;
+        _lastName = _customer.LastName;
+        _email = _customer.Email;
+
+        var tier = await TierService.GetByIdAsync(_customer.TierId);
+        _tierName = tier?.Name ?? "Free";
+
+        _isLoading = false;
+    }
+
+    private async Task SaveProfile()
+    {
+        _successMessage = null;
+        _errorMessage = null;
+
+        if (string.IsNullOrWhiteSpace(_firstName))
+        {
+            _errorMessage = "First name is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_lastName))
+        {
+            _errorMessage = "Last name is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_email) || !Regex.IsMatch(_email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+        {
+            _errorMessage = "A valid email address is required.";
+            return;
+        }
+
+        _isSaving = true;
+
+        try
+        {
+            var updated = await ProfileService.UpdateProfileAsync(
+                _customer!.Id, _firstName.Trim(), _lastName.Trim(), _email.Trim());
+
+            if (updated)
+            {
+                _successMessage = "Profile updated successfully.";
+                _customer.FirstName = _firstName.Trim();
+                _customer.LastName = _lastName.Trim();
+                _customer.Email = _email.Trim();
+            }
+            else
+            {
+                _errorMessage = "Could not update your profile. Please try again.";
+            }
+        }
+        catch
+        {
+            _errorMessage = "An error occurred while saving. Please try again.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void ShowDeleteConfirm()
+    {
+        _showDeleteConfirm = true;
+    }
+
+    private void HideDeleteConfirm()
+    {
+        _showDeleteConfirm = false;
+    }
+
+    private static string UsernameInitial(string? username)
+        => string.IsNullOrWhiteSpace(username) ? "?" : username.Trim()[..1].ToUpperInvariant();
+}

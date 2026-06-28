@@ -1,0 +1,591 @@
+@page "/"
+@attribute [AllowAnonymous]
+@using MockUp.Components.Layout
+@layout LandingLayout
+
+<PageTitle>MockUp — a small practice tool for students</PageTitle>
+
+<style>
+    .home-root {
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+        min-height: 100vh;
+    }
+
+    /* Sticky landing nav — layered on top of .lf-nav */
+    .lp-nav {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    /* ── HERO ── */
+    .lp-hero-wrapper {
+        padding: 5.5rem 1.5rem 4rem;
+        text-align: center;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, transparent 100%);
+    }
+
+    .hero-badge {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.6);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        color: var(--lf-peach-deep);
+        font-family: var(--lf-font-heading);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.4rem 1rem;
+        border-radius: 999px;
+        margin-bottom: 1.5rem;
+    }
+
+    .hero-headline {
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: clamp(2.1rem, 4.5vw, 3rem);
+        line-height: 1.2;
+        color: var(--lf-text);
+        margin: 0 auto 1.25rem;
+        max-width: 720px;
+        letter-spacing: -0.01em;
+    }
+
+    .hero-sub {
+        font-size: 1.1rem;
+        line-height: 1.65;
+        color: var(--lf-text-soft);
+        margin: 0 auto 2.25rem;
+        max-width: 560px;
+    }
+
+    .hero-cta-row {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 3.5rem;
+    }
+
+    .hero-stats {
+        display: flex;
+        justify-content: center;
+        gap: 3rem;
+        flex-wrap: wrap;
+    }
+
+    .hero-stat-number {
+        font-family: var(--lf-font-heading);
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: var(--lf-brand-deep);
+    }
+
+    .hero-stat-label {
+        font-family: var(--lf-font-heading);
+        font-size: 0.78rem;
+        color: var(--lf-muted);
+        font-weight: 500;
+        margin-top: 0.2rem;
+    }
+
+    /* ── MARQUEE ── */
+    .marquee-section {
+        padding: 2.5rem 0;
+        background: rgba(255, 255, 255, 0.55);
+        backdrop-filter: blur(6px);
+        border-top: 1px solid var(--lf-divider);
+        border-bottom: 1px solid var(--lf-divider);
+        overflow: hidden;
+    }
+
+    .marquee-heading {
+        text-align: center;
+        margin-bottom: 1.5rem;
+        padding: 0 1rem;
+    }
+
+        .marquee-heading h2 {
+            font-family: var(--lf-font-heading);
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.3rem;
+        }
+
+        .marquee-heading p {
+            font-size: 0.9rem;
+            color: var(--lf-text-soft);
+        }
+
+    .marquee-track {
+        display: flex;
+        width: max-content;
+        animation: marquee-scroll 28s linear infinite;
+    }
+
+        .marquee-track:hover {
+            animation-play-state: paused;
+        }
+
+    .marquee-item {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 56px;
+        height: 56px;
+        margin: 0 1.25rem;
+        padding: 10px;
+        background: #FFFFFF;
+        border-radius: 12px;
+        border: 1px solid rgba(111, 90, 153, 0.12);
+        box-shadow: 0 2px 10px rgba(111, 90, 153, 0.08);
+        flex-shrink: 0;
+    }
+
+    .marquee-logo {
+        width: 32px;
+        height: 32px;
+        border-radius: 4px;
+        object-fit: contain;
+    }
+
+    @@keyframes marquee-scroll {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-50%); }
+    }
+
+    /* ── SECTIONS ── */
+    .section-how, .section-features, .section-pricing {
+        padding: 5rem 1.5rem;
+        text-align: center;
+    }
+
+    .section-pricing {
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+    .section-eyebrow {
+        font-family: var(--lf-font-heading);
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--lf-peach-deep);
+        margin-bottom: 0.5rem;
+    }
+
+    .section-title {
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: clamp(1.4rem, 3vw, 1.95rem);
+        color: var(--lf-text);
+        margin: 0 0 0.6rem;
+        letter-spacing: -0.01em;
+    }
+
+    .section-sub {
+        font-size: 1rem;
+        color: var(--lf-text-soft);
+        margin: 0 auto 3rem;
+        max-width: 480px;
+        line-height: 1.6;
+    }
+
+    /* ── GRIDS ── */
+    .steps-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.25rem;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .pricing-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.25rem;
+        max-width: 900px;
+        margin: 0 auto;
+        align-items: start;
+    }
+
+    /* ── CARDS (build on glass aesthetic; preserve class names tests use) ── */
+    .step-card, .feature-card, .pricing-card {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.75rem 1.5rem;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .step-card, .pricing-card {
+        text-align: center;
+    }
+
+    .feature-card {
+        text-align: left;
+    }
+
+    .step-number {
+        font-family: var(--lf-font-heading);
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 50%;
+        background: var(--lf-brand);
+        color: #FAF6F0;
+        font-weight: 700;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 0.85rem;
+    }
+
+    .step-card h3, .feature-card h3 {
+        font-family: var(--lf-font-heading);
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin: 0.5rem 0 0.4rem;
+    }
+
+    .step-card p, .feature-card p {
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: var(--lf-text-soft);
+        margin: 0;
+    }
+
+    .pricing-tier-name {
+        font-family: var(--lf-font-heading);
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--lf-text-soft);
+        margin-bottom: 0.4rem;
+    }
+
+    .pricing-price {
+        font-family: var(--lf-font-heading);
+        font-size: 2.1rem;
+        font-weight: 700;
+        color: var(--lf-text);
+        line-height: 1;
+        margin-bottom: 0.5rem;
+    }
+
+        .pricing-price span {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--lf-muted);
+        }
+
+    .pricing-desc {
+        font-size: 0.9rem;
+        color: var(--lf-text-soft);
+        margin-bottom: 1.5rem;
+        line-height: 1.55;
+    }
+
+    .pricing-features {
+        list-style: none;
+        text-align: left;
+        margin: 0 0 1.5rem;
+        padding: 0;
+    }
+
+        .pricing-features li {
+            font-size: 0.92rem;
+            color: var(--lf-text);
+            padding: 0.45rem 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--lf-divider);
+            line-height: 1.5;
+        }
+
+            .pricing-features li:last-child {
+                border-bottom: none;
+            }
+
+    .check {
+        color: var(--lf-matcha-deep);
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .btn-pricing {
+        display: block;
+        width: 100%;
+        padding: 0.75rem;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        text-align: center;
+    }
+
+    .btn-pricing-outline {
+        border: 1px solid var(--lf-brand);
+        color: var(--lf-brand);
+        background: transparent;
+    }
+
+    .btn-pricing-filled {
+        background: var(--lf-brand);
+        color: #FAF6F0;
+        border: none;
+    }
+
+    /* ── FOOTER (deep lavender) ── */
+    .lp-footer {
+        background: var(--lf-brand-deep);
+        color: rgba(251, 245, 238, 0.85);
+        text-align: center;
+        padding: 2.5rem 1.5rem;
+    }
+
+    .footer-brand {
+        font-family: var(--lf-font-heading);
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #FAF6F0;
+        margin-bottom: 0.5rem;
+    }
+
+    .footer-links {
+        display: flex;
+        justify-content: center;
+        gap: 2rem;
+        margin: 0.75rem 0;
+        flex-wrap: wrap;
+    }
+
+        .footer-links a {
+            color: rgba(251, 245, 238, 0.75);
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+            .footer-links a:hover {
+                color: #FAF6F0;
+            }
+
+    .lp-footer p {
+        font-size: 0.85rem;
+        color: rgba(251, 245, 238, 0.6);
+        margin-top: 0.4rem;
+    }
+
+    @@media (max-width: 700px) {
+        .steps-grid, .features-grid, .pricing-grid {
+            grid-template-columns: 1fr;
+        }
+        .hero-stats { gap: 1.5rem; }
+    }
+</style>
+
+<div class="home-root">
+
+    <!-- NAVBAR -->
+    <nav class="lp-nav lf-nav">
+        <a class="lf-brand" href="/">MockUp</a>
+        <div class="lf-nav-links">
+            <a href="/About">About Us</a>
+            <a href="/login">Log in</a>
+            <a class="lf-nav-cta" href="/signup">Get Started</a>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="lp-hero-wrapper">
+        <div class="hero-badge">A small practice tool, for students</div>
+        <h1 class="hero-headline">
+            A calm corner of the internet to rehearse the interview.
+        </h1>
+        <p class="hero-sub">
+            Drop in the role and your resume. We'll write the prep with you — quietly, patiently, until the real conversation feels easy.
+        </p>
+        <div class="hero-cta-row">
+            <a class="lf-btn" href="/signup">Begin a session</a>
+            <a class="lf-btn ghost" href="/login">Log in</a>
+        </div>
+        <div class="hero-stats">
+            <div>
+                <div class="hero-stat-number">3</div>
+                <div class="hero-stat-label">Subscription tiers</div>
+            </div>
+            <div>
+                <div class="hero-stat-number">AI</div>
+                <div class="hero-stat-label">Powered by GPT-4o</div>
+            </div>
+            <div>
+                <div class="hero-stat-number">5+</div>
+                <div class="hero-stat-label">Interview services</div>
+            </div>
+            <div>
+                <div class="hero-stat-number">100%</div>
+                <div class="hero-stat-label">Personalized</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MARQUEE -->
+    <section class="marquee-section">
+        <div class="marquee-heading">
+            <h2>Trusted by job seekers who've landed at top companies</h2>
+            <p>Our customers have secured positions at industry-leading companies such as</p>
+        </div>
+        <div style="overflow:hidden;">
+            <div class="marquee-track">
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=bloomberg.com" alt="Bloomberg" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=microsoft.com" alt="Microsoft" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=adobe.com" alt="Adobe" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=google.com" alt="Google" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=meta.com" alt="Meta" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=netflix.com" alt="Netflix" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=amazon.com" alt="amazon" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=airbnb.com" alt="Airbnb" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=spotify.com" alt="Spotify" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=tesla.com" alt="Tesla" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=linkedin.com" alt="LinkedIn" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=cloudflare.com" alt="Cloudflare" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=bloomberg.com" alt="Bloomberg" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=microsoft.com" alt="Microsoft" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=adobe.com" alt="Adobe" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=google.com" alt="Google" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=meta.com" alt="Meta" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=netflix.com" alt="Netflix" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=amazon.com" alt="amazon" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=airbnb.com" alt="Airbnb" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=spotify.com" alt="Spotify" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=tesla.com" alt="Tesla" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=linkedin.com" alt="LinkedIn" onerror="this.style.display='none'" /></span>
+                <span class="marquee-item"><img class="marquee-logo" src="https://www.google.com/s2/favicons?sz=64&domain=cloudflare.com" alt="Cloudflare" onerror="this.style.display='none'" /></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section-how">
+        <p class="section-eyebrow">How it works</p>
+        <h2 class="section-title">Three small steps. One quiet rehearsal at a time.</h2>
+        <p class="section-sub">No guesswork. MockUp does the careful reading, you do the practice.</p>
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-number">1</div>
+                <h3>Bring the role</h3>
+                <p>Drop in any job listing and upload your resume. We read both, carefully.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <h3>Get tailored prep</h3>
+                <p>A company brief, the right questions in the right shape, and a story-driven elevator pitch.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">3</div>
+                <h3>Practice with care</h3>
+                <p>Speak or type each answer; get honest, gentle feedback that names the small thing to try next.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section-features">
+        <p class="section-eyebrow">Features</p>
+        <h2 class="section-title">Everything you need to walk in ready.</h2>
+        <p class="section-sub">Built for students and new grads who want their preparation to actually land.</p>
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3>Company brief</h3>
+                <p>A short read on the company's mission, values, culture, and the interview format you can expect.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Tailored questions</h3>
+                <p>Five to seven questions predicted for this exact role and your background — not a generic list.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Voice transcription</h3>
+                <p>Speak your answers out loud and watch them transcribed live for review.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Practice feedback</h3>
+                <p>Honest, structured notes on every answer — what's strong, what to revise, and one way to phrase it next.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- PRICING -->
+    <section class="section-pricing">
+        <p class="section-eyebrow">Pricing</p>
+        <h2 class="section-title">Pick a plan that fits where you are.</h2>
+        <p class="section-sub">Start free. Upgrade if and when you need more.</p>
+        <div class="pricing-grid">
+            <div class="pricing-card">
+                <div class="pricing-tier-name">Free</div>
+                <div class="pricing-price">$0 <span>/ mo</span></div>
+                <div class="pricing-desc">A patient first step into AI interview prep.</div>
+                <ul class="pricing-features">
+                    <li><span class="check">✓</span> 1 interview prep per month</li>
+                    <li><span class="check">✓</span> Company research brief</li>
+                    <li><span class="check">✓</span> Basic interview questions</li>
+                    <li><span class="check">✓</span> Transaction history</li>
+                </ul>
+                <a href="/signup" class="btn-pricing btn-pricing-outline">Get started free</a>
+            </div>
+            <div class="pricing-card">
+                <div class="pricing-tier-name">Limited</div>
+                <div class="pricing-price">$9 <span>/ mo</span></div>
+                <div class="pricing-desc">For students actively applying to multiple roles.</div>
+                <ul class="pricing-features">
+                    <li><span class="check">✓</span> 5 interview preps per month</li>
+                    <li><span class="check">✓</span> Everything in Free</li>
+                    <li><span class="check">✓</span> Voice transcription</li>
+                    <li><span class="check">✓</span> Resume alignment analysis</li>
+                </ul>
+                <a href="/signup" class="btn-pricing btn-pricing-filled">Start Limited</a>
+            </div>
+            <div class="pricing-card">
+                <div class="pricing-tier-name">Premium</div>
+                <div class="pricing-price">$19 <span>/ mo</span></div>
+                <div class="pricing-desc">Unlimited access when you're in full job-search mode.</div>
+                <ul class="pricing-features">
+                    <li><span class="check">✓</span> Unlimited interview preps</li>
+                    <li><span class="check">✓</span> Everything in Limited</li>
+                    <li><span class="check">✓</span> Elevator pitch generator</li>
+                    <li><span class="check">✓</span> Priority AI responses</li>
+                </ul>
+                <a href="/signup" class="btn-pricing btn-pricing-outline">Go Premium</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="lp-footer">
+        <div class="footer-brand">MockUp</div>
+        <div class="footer-links">
+            <a href="/About">About Us</a>
+            <a href="/login">Log In</a>
+            <a href="/signup">Sign Up</a>
+        </div>
+        <p>A small practice tool for students &amp; new grads.</p>
+        <p>Built by Team 02 · CPSC5240 · Seattle University · Spring 2026</p>
+    </footer>
+
+</div>

@@ -1,0 +1,63 @@
+﻿@page "/admin/customers"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using MockUp.Components.Layout
+@using MockUp.Models
+@using MockUp.Services
+@layout AdminLayout
+@inject CustomerDirectoryService Customers
+@inject MySqlSubscriptionTierService Tiers
+
+<PageTitle>Customers - MockUp Admin</PageTitle>
+
+<div class="admin-header">
+    <h1>Customers</h1>
+    <p>All customer accounts on the platform.</p>
+</div>
+
+<section class="admin-section">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Tier</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (_customers.Count == 0)
+            {
+                <tr class="admin-empty-row">
+                    <td colspan="4">No customers yet.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var customer in _customers)
+                {
+                    <tr>
+                        <td>@customer.Username</td>
+                        <td>@customer.Email</td>
+                        <td><span class="admin-tier-pill">@TierNameFor(customer.TierId)</span></td>
+                        <td>@customer.CreatedAt.ToString("yyyy-MM-dd")</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    private IReadOnlyList<Customer> _customers = Array.Empty<Customer>();
+    private Dictionary<int, string> _tierNamesById = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _customers = await Customers.GetAllAsync();
+        _tierNamesById = (await Tiers.GetAllAsync()).ToDictionary(t => t.Id, t => t.Name);
+    }
+
+    private string TierNameFor(int tierId)
+        => _tierNamesById.TryGetValue(tierId, out var name) ? name : "Unknown";
+}

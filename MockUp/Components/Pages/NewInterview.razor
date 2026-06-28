@@ -1,0 +1,960 @@
+@page "/interviews/new"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Globalization
+@using System.Security.Claims
+@using MockUp.Components.Layout
+@using MockUp.Models
+@using MockUp.Services
+@layout LandingLayout
+@inject InterviewRequestService InterviewRequests
+@inject InterviewPrepGenerator PrepGenerator
+@inject IInterviewPrepResultStore PrepResults
+@inject InterviewSubmissionService InterviewSubmissions
+@inject CustomerServiceUsageService ServiceUsage
+@inject ILogger<NewInterview> Logger
+@inject NavigationManager Navigation
+
+<PageTitle>New Interview - MockUp</PageTitle>
+
+<style>
+    /* Full page (Lo-Fi Study) */
+    .interview-page {
+        min-height: 100vh;
+        padding: 2rem 1rem 3rem;
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+    }
+
+    .interview-card {
+        max-width: 720px;
+        margin: 0 auto;
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 2rem 2.5rem;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .interview-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        color: var(--lf-text-soft);
+        font-family: var(--lf-font-heading);
+        font-size: 0.85rem;
+        font-weight: 500;
+        text-decoration: none;
+        margin-bottom: 1.25rem;
+        transition: color 0.15s;
+    }
+
+        .interview-back:hover {
+        }
+
+    .interview-card h1 {
+        font-family: var(--lf-font-heading);
+        font-size: 1.7rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.35rem;
+        letter-spacing: -0.01em;
+    }
+
+    .interview-subtitle {
+        color: var(--lf-text-soft);
+        font-size: 1rem;
+        margin-bottom: 1.75rem;
+        font-style: italic;
+    }
+
+    /* ── Form fields ── */
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+        .form-group label {
+            display: block;
+            font-family: var(--lf-font-heading);
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem 0.9rem;
+            border: 1px solid var(--lf-divider);
+            border-radius: 10px;
+            font-size: 0.98rem;
+            font-family: var(--lf-font-body);
+            background: rgba(255, 255, 255, 0.65);
+            color: var(--lf-text);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+            .form-group input:focus,
+            .form-group textarea:focus {
+                outline: none;
+                border-color: var(--lf-brand);
+                box-shadow: 0 0 0 3px rgba(111, 90, 153, 0.18);
+                background: rgba(255, 255, 255, 0.85);
+            }
+
+        .form-group textarea {
+            min-height: 180px;
+            resize: vertical;
+            line-height: 1.55;
+        }
+
+    .field-hint {
+        font-size: 0.85rem;
+        font-style: italic;
+        color: var(--lf-text-soft);
+        margin-top: 0.4rem;
+    }
+
+    .field-optional {
+        font-family: var(--lf-font-heading);
+        font-weight: 500;
+        color: var(--lf-muted);
+        font-size: 0.72rem;
+        margin-left: 0.4rem;
+        text-transform: none;
+        letter-spacing: 0;
+    }
+
+    .field-required {
+        color: var(--lf-rose-deep);
+        font-weight: 700;
+        margin-left: 0.2rem;
+    }
+
+    .field-error {
+        color: var(--lf-rose-deep);
+        font-size: 0.88rem;
+        margin-top: 0.4rem;
+        font-style: italic;
+    }
+
+    .form-group input.input-invalid,
+    .form-group textarea.input-invalid {
+        border-color: var(--lf-rose-deep);
+    }
+
+        .form-group input.input-invalid:focus,
+        .form-group textarea.input-invalid:focus {
+            box-shadow: 0 0 0 3px rgba(161, 72, 86, 0.18);
+        }
+
+    /* ── Status banners ── */
+    .status-banner {
+        margin-bottom: 1.25rem;
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        font-size: 0.92rem;
+        font-style: italic;
+    }
+
+    .status-success {
+        background: rgba(181, 201, 154, 0.32);
+        color: var(--lf-matcha-deep);
+        border: 1px solid rgba(95, 122, 60, 0.32);
+    }
+
+    .status-error {
+        background: rgba(232, 180, 184, 0.32);
+        color: var(--lf-rose-deep);
+        border: 1px solid rgba(161, 72, 86, 0.32);
+    }
+
+    /* ── Generating overlay ── */
+    .generating-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(243, 234, 251, 0.85);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        backdrop-filter: blur(8px);
+    }
+
+    .generating-card {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 2rem 2.25rem;
+        max-width: 400px;
+        width: calc(100% - 2rem);
+        text-align: center;
+        box-shadow: 0 10px 40px rgba(111, 90, 153, 0.18);
+    }
+
+    .generating-spinner {
+        width: 36px;
+        height: 36px;
+        border: 3px solid rgba(111, 90, 153, 0.18);
+        border-top-color: var(--lf-brand);
+        border-radius: 50%;
+        margin: 0 auto 1rem;
+        animation: spin 0.9s linear infinite;
+    }
+
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .generating-title {
+        font-family: var(--lf-font-heading);
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.4rem;
+    }
+
+    .generating-step {
+        font-size: 0.95rem;
+        color: var(--lf-text-soft);
+        font-style: italic;
+        min-height: 1.4rem;
+        transition: opacity 0.25s;
+    }
+
+    .generating-hint {
+        font-family: var(--lf-font-heading);
+        font-size: 0.75rem;
+        color: var(--lf-muted);
+        margin-top: 0.85rem;
+        font-style: normal;
+    }
+
+    /* ── File upload ── */
+    .file-input-wrapper {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+
+    .file-input-hidden {
+        display: none;
+    }
+
+    .file-input-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.85rem 1.1rem;
+        background: rgba(255, 255, 255, 0.5);
+        border: 1.5px dashed var(--lf-brand-soft);
+        border-radius: 10px;
+        color: var(--lf-text);
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        align-self: flex-start;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .file-input-button:hover {
+        }
+
+    .file-selected {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.7rem 0.9rem;
+        background: rgba(245, 214, 191, 0.32);
+        border: 1px solid rgba(139, 74, 31, 0.2);
+        border-radius: 10px;
+        font-size: 0.92rem;
+    }
+
+    .file-icon-display {
+        font-size: 1.4rem;
+        flex-shrink: 0;
+    }
+
+    .file-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        flex: 1;
+        overflow: hidden;
+    }
+
+    .file-name {
+        font-family: var(--lf-font-heading);
+        color: var(--lf-text);
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .file-size {
+        font-family: var(--lf-font-heading);
+        font-size: 0.75rem;
+        color: var(--lf-muted);
+    }
+
+    .file-remove {
+        background: transparent;
+        border: none;
+        color: var(--lf-text-soft);
+        cursor: pointer;
+        font-family: var(--lf-font-heading);
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.15rem 0.45rem;
+    }
+
+    .file-remove:hover {
+    }
+
+    /* ── Services selector ── */
+    .services-selector {
+        margin: 1.5rem 0 1rem;
+        padding: 1.1rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: var(--lf-radius);
+        background: rgba(255, 255, 255, 0.42);
+        backdrop-filter: blur(4px);
+    }
+
+    .services-selector-title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.85rem;
+    }
+
+    .services-selector-title h2 {
+        font-family: var(--lf-font-heading);
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin: 0;
+    }
+
+    .services-tier-badge {
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--lf-peach-deep);
+        background: rgba(245, 214, 191, 0.45);
+        border: 1px solid rgba(139, 74, 31, 0.22);
+        border-radius: 999px;
+        padding: 0.2rem 0.6rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+    }
+
+    .service-option-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.6rem;
+    }
+
+    .service-option {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.7rem;
+        align-items: flex-start;
+        padding: 0.9rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.62);
+        cursor: pointer;
+        transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .service-option:not(.service-option-disabled):hover {
+        border-color: var(--lf-brand-soft);
+        background: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 4px 14px rgba(111, 90, 153, 0.10);
+    }
+
+    .service-option-disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        background: rgba(232, 180, 184, 0.18);
+    }
+
+    .service-option input {
+        margin-top: 0.2rem;
+        width: 1rem;
+        height: 1rem;
+        accent-color: var(--lf-brand);
+    }
+
+    .service-option-name {
+        display: block;
+        font-family: var(--lf-font-heading);
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin-bottom: 0.2rem;
+    }
+
+    .service-option-description {
+        display: block;
+        font-size: 0.92rem;
+        color: var(--lf-text-soft);
+        line-height: 1.5;
+        margin-bottom: 0.4rem;
+    }
+
+    .service-option-status {
+        display: block;
+        font-family: var(--lf-font-heading);
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--lf-matcha-deep);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .service-option-disabled .service-option-status {
+        color: var(--lf-rose-deep);
+    }
+
+    /* ── Primary submit ── */
+    .btn-submit {
+        width: 100%;
+        padding: 0.95rem;
+        background: var(--lf-brand-deep);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 12px;
+        font-family: var(--lf-font-heading);
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 1rem;
+        box-shadow: 0 4px 18px rgba(75, 62, 115, 0.28);
+        transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+        .btn-submit:link,
+        .btn-submit:visited {
+            color: #FFFFFF;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            background: var(--lf-brand);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 22px rgba(75, 62, 115, 0.36);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+</style>
+
+@if (_isSubmitting)
+{
+    <div class="generating-overlay">
+        <div class="generating-card">
+            <div class="generating-spinner"></div>
+            <div class="generating-title">Generating your prep…</div>
+            <div class="generating-step">@_loadingStep</div>
+            <div class="generating-hint">This usually takes 10–30 seconds. Hang tight.</div>
+        </div>
+    </div>
+}
+
+<div class="interview-page">
+    <div class="interview-card">
+        <a class="interview-back" href="/dashboard">&larr; Back to dashboard</a>
+        <h1>Start a new interview</h1>
+        <p class="interview-subtitle">Tell us about the role and share your resume — we'll tailor your prep from both.</p>
+
+        @if (_submitError is not null)
+        {
+            <div class="status-banner status-error">@_submitError</div>
+        }
+
+        <form @onsubmit="HandleSubmit" @onsubmit:preventDefault="true" novalidate>
+            <div class="form-group">
+                <label for="companyName">Company name <span class="field-required">*</span></label>
+                <input id="companyName"
+                       name="companyName"
+                       type="text"
+                       placeholder="e.g. Microsoft"
+                       maxlength="100"
+                       required
+                       aria-invalid="@(_companyNameError is not null)"
+                       class="@(_companyNameError is not null ? "input-invalid" : "")"
+                       @bind="_companyName" />
+                @if (_companyNameError is not null)
+                {
+                    <div class="field-error">@_companyNameError</div>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="jobTitle">Job title <span class="field-required">*</span></label>
+                <input id="jobTitle"
+                       name="jobTitle"
+                       type="text"
+                       placeholder="e.g. Software Engineer Intern"
+                       maxlength="150"
+                       required
+                       aria-invalid="@(_jobTitleError is not null)"
+                       class="@(_jobTitleError is not null ? "input-invalid" : "")"
+                       @bind="_jobTitle" />
+                @if (_jobTitleError is not null)
+                {
+                    <div class="field-error">@_jobTitleError</div>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="jobDescription">Job description <span class="field-required">*</span></label>
+                <textarea id="jobDescription"
+                          name="jobDescription"
+                          placeholder="Paste the full job description here. Include responsibilities, qualifications, and any details that matter."
+                          required
+                          aria-invalid="@(_jobDescriptionError is not null)"
+                          class="@(_jobDescriptionError is not null ? "input-invalid" : "")"
+                          @bind="_jobDescription"></textarea>
+                @if (_jobDescriptionError is not null)
+                {
+                    <div class="field-error">@_jobDescriptionError</div>
+                }
+                else
+                {
+                    <div class="field-hint">Tip: paste it however you copied it — formatting doesn't matter, just more detail is better.</div>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="resumeFile">Resume <span class="field-required">*</span></label>
+                <div class="file-input-wrapper">
+                    <InputFile id="resumeFile"
+                               OnChange="HandleResumeSelected"
+                               accept=".pdf,.docx,.doc,.txt"
+                               class="file-input-hidden" />
+                    <label for="resumeFile" class="file-input-button">
+                        <span>📎</span>
+                        @(_resumeFile is null ? "Choose resume" : "Replace resume")
+                    </label>
+                    @if (_resumeFile is not null)
+                    {
+                        <div class="file-selected">
+                            <span class="file-icon-display">@GetFileIcon(_resumeFile.Name)</span>
+                            <div class="file-info">
+                                <span class="file-name">@_resumeFile.Name</span>
+                                <span class="file-size">@FormatFileSize(_resumeFile.Size)</span>
+                            </div>
+                            <button type="button" class="file-remove" @onclick="ClearResume">Remove</button>
+                        </div>
+                    }
+                </div>
+                @if (_resumeError is not null)
+                {
+                    <div class="field-error">@_resumeError</div>
+                }
+                else
+                {
+                    <div class="field-hint">PDF, DOCX, DOC, or TXT, up to 5MB. We'll use this to personalize your prep.</div>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="jobListingUrl">Job listing URL <span class="field-optional">(optional)</span></label>
+                <input id="jobListingUrl"
+                       name="jobListingUrl"
+                       type="url"
+                       placeholder="https://..."
+                       maxlength="500"
+                       @bind="_jobListingUrl" />
+                <div class="field-hint">If you have one, we'll use it to gather extra context about the role.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="coverLetterFile">Cover letter <span class="field-optional">(optional)</span></label>
+                <div class="file-input-wrapper">
+                    <InputFile id="coverLetterFile"
+                               OnChange="HandleCoverLetterSelected"
+                               accept=".pdf,.docx,.doc,.txt"
+                               class="file-input-hidden" />
+                    <label for="coverLetterFile" class="file-input-button">
+                        <span>📎</span>
+                        @(_coverLetterFile is null ? "Choose cover letter" : "Replace cover letter")
+                    </label>
+                    @if (_coverLetterFile is not null)
+                    {
+                        <div class="file-selected">
+                            <span class="file-icon-display">@GetFileIcon(_coverLetterFile.Name)</span>
+                            <div class="file-info">
+                                <span class="file-name">@_coverLetterFile.Name</span>
+                                <span class="file-size">@FormatFileSize(_coverLetterFile.Size)</span>
+                            </div>
+                            <button type="button" class="file-remove" @onclick="ClearCoverLetter">Remove</button>
+                        </div>
+                    }
+                </div>
+                <div class="field-hint">PDF, DOCX, DOC, or TXT, up to 5MB. Helps the AI understand how you're positioning yourself.</div>
+            </div>
+
+            <div class="services-selector">
+                <div class="services-selector-title">
+                    <h2>Choose services <span class="field-required">*</span></h2>
+                    @if (!string.IsNullOrWhiteSpace(_tierName))
+                    {
+                        <span class="services-tier-badge">@_tierName plan</span>
+                    }
+                </div>
+
+                @if (_serviceOptions.Count == 0)
+                {
+                    <div class="field-hint">Service options are loading.</div>
+                }
+                else
+                {
+                    <div class="service-option-list">
+                        @foreach (var service in _serviceOptions)
+                        {
+                            var isChecked = _selectedServiceIds.Contains(service.ServiceId);
+                            var isDisabled = !service.CanRequestNow || _isSubmitting;
+
+                            <label class="service-option @(isDisabled ? "service-option-disabled" : "")"
+                                   for="@($"service-{service.ServiceId}")">
+                                <input id="@($"service-{service.ServiceId}")"
+                                       type="checkbox"
+                                       checked="@isChecked"
+                                       disabled="@isDisabled"
+                                       @onchange="eventArgs => ToggleService(service.ServiceId, eventArgs)" />
+                                <span>
+                                    <span class="service-option-name">@service.Name</span>
+                                    <span class="service-option-description">@service.Description</span>
+                                    <span class="service-option-status">@ServiceStatusText(service)</span>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                }
+
+                @if (_serviceSelectionError is not null)
+                {
+                    <div class="field-error">@_serviceSelectionError</div>
+                }
+            </div>
+
+            <button type="submit" class="btn-submit" disabled="@_isSubmitting">
+                @(_isSubmitting ? "Generating your prep…" : "Start Interview Prep →")
+            </button>
+        </form>
+    </div>
+</div>
+
+@code {
+    private const long MaxFileSizeBytes = 5 * 1024 * 1024; // 5MB cap
+    private static readonly int[] DefaultSelectedServiceIds = InterviewPrepServiceIds.All.ToArray();
+
+    private static readonly string[] LoadingSteps =
+    {
+        "📄 Reading your resume…",
+        "🔍 Analyzing the role…",
+        "🏢 Researching the company…",
+        "💬 Crafting your practice questions…",
+        "✨ Putting it all together…"
+    };
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
+    private string _companyName = string.Empty;
+    private string _jobTitle = string.Empty;
+    private string _jobDescription = string.Empty;
+    private string _jobListingUrl = string.Empty;
+    private IBrowserFile? _resumeFile;
+    private IBrowserFile? _coverLetterFile;
+
+    private string? _companyNameError;
+    private string? _jobTitleError;
+    private string? _jobDescriptionError;
+    private string? _resumeError;
+    private string? _serviceSelectionError;
+    private string? _submitError;
+
+    private bool _isSubmitting;
+    private string _loadingStep = LoadingSteps[0];
+    private System.Threading.Timer? _loadingTimer;
+    private IReadOnlyList<ServiceAvailability> _serviceOptions = Array.Empty<ServiceAvailability>();
+    private readonly HashSet<int> _selectedServiceIds = new();
+    private string _tierName = string.Empty;
+    private bool _defaultServicesApplied;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var customerId = await GetCurrentCustomerIdAsync();
+            await LoadServiceOptionsAsync(customerId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not load service options for new interview form.");
+            _submitError = "We couldn't load your available services. Please refresh and try again.";
+        }
+    }
+
+    private void HandleResumeSelected(InputFileChangeEventArgs e)
+    {
+        _resumeFile = e.File;
+    }
+
+    private void ClearResume()
+    {
+        _resumeFile = null;
+    }
+
+    private void HandleCoverLetterSelected(InputFileChangeEventArgs e)
+    {
+        _coverLetterFile = e.File;
+    }
+
+    private void ClearCoverLetter()
+    {
+        _coverLetterFile = null;
+    }
+
+    private void ToggleService(int serviceId, ChangeEventArgs eventArgs)
+    {
+        var isChecked = eventArgs.Value is bool value && value;
+
+        if (isChecked)
+        {
+            _selectedServiceIds.Add(serviceId);
+        }
+        else
+        {
+            _selectedServiceIds.Remove(serviceId);
+        }
+
+        _serviceSelectionError = null;
+    }
+
+    private static string ServiceStatusText(ServiceAvailability service)
+    {
+        if (!service.CanRequestNow)
+        {
+            return service.UnavailableReason;
+        }
+
+        if (service.MonthlyLimit < 0)
+        {
+            return "Unlimited";
+        }
+
+        return $"{service.RemainingThisMonth} of {service.MonthlyLimit} remaining this month";
+    }
+
+    private static string GetFileIcon(string fileName)
+    {
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        return extension switch
+        {
+            ".pdf" => "📄",
+            ".docx" or ".doc" => "📝",
+            ".txt" => "📃",
+            _ => "📎"
+        };
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:F1} KB";
+        return $"{bytes / (1024.0 * 1024.0):F1} MB";
+    }
+
+    private static async Task<byte[]> ReadFileBytesAsync(IBrowserFile file, CancellationToken cancellationToken)
+    {
+        await using var stream = file.OpenReadStream(MaxFileSizeBytes, cancellationToken);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken);
+        return buffer.ToArray();
+    }
+
+    private async Task HandleSubmit()
+    {
+        if (_isSubmitting)
+        {
+            return;
+        }
+
+        _submitError = null;
+
+        _companyNameError = string.IsNullOrWhiteSpace(_companyName)
+            ? "Company name is required."
+            : null;
+
+        _jobTitleError = string.IsNullOrWhiteSpace(_jobTitle)
+            ? "Job title is required."
+            : null;
+
+        _jobDescriptionError = string.IsNullOrWhiteSpace(_jobDescription)
+            ? "Job description is required."
+            : null;
+
+        _resumeError = _resumeFile is null
+            ? "Resume is required so we can personalize your prep."
+            : null;
+
+        _serviceSelectionError = _selectedServiceIds.Count == 0
+            ? "Select at least one service before submitting."
+            : null;
+
+        var hasErrors = _companyNameError is not null
+            || _jobTitleError is not null
+            || _jobDescriptionError is not null
+            || _resumeError is not null
+            || _serviceSelectionError is not null;
+
+        if (hasErrors)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        StartLoadingRotation();
+
+        try
+        {
+            var customerId = await GetCurrentCustomerIdAsync();
+
+            var resumeBytes = await ReadFileBytesAsync(_resumeFile!, CancellationToken.None);
+            byte[]? coverLetterBytes = null;
+            if (_coverLetterFile is not null)
+            {
+                coverLetterBytes = await ReadFileBytesAsync(_coverLetterFile, CancellationToken.None);
+            }
+
+            var request = new InterviewRequest
+            {
+                CustomerId = customerId,
+                CompanyName = _companyName,
+                JobTitle = _jobTitle,
+                JobDescription = _jobDescription,
+                JobListingUrl = string.IsNullOrWhiteSpace(_jobListingUrl) ? null : _jobListingUrl,
+                ResumeFilename = _resumeFile!.Name,
+                ResumeContentType = _resumeFile.ContentType,
+                ResumeData = resumeBytes,
+                CoverLetterFilename = _coverLetterFile?.Name,
+                CoverLetterContentType = _coverLetterFile?.ContentType,
+                CoverLetterData = coverLetterBytes,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var submission = await InterviewSubmissions.SubmitAsync(request, _selectedServiceIds);
+            var newId = submission.InterviewRequestId;
+            request.Id = newId;
+
+            // Best-effort AI generation. Failures here (no key, OpenAI down, parse error)
+            // must not block the redirect — prep page falls back to placeholder content.
+            if (submission.ShouldGeneratePrep && PrepGenerator.IsConfigured)
+            {
+                try
+                {
+                    var prep = await PrepGenerator.GenerateAsync(request, submission.SelectedServiceIds);
+                    if (prep is not null)
+                    {
+                        await PrepResults.SaveAsync(prep);
+                    }
+                }
+                catch (Exception generationException)
+                {
+                    Logger.LogWarning(generationException,
+                        "Interview prep generation failed for request {RequestId}", newId);
+                }
+            }
+
+            Navigation.NavigateTo($"/interviews/{newId}/preparation");
+            return;
+        }
+        catch (Exception ex)
+        {
+            _submitError = $"We couldn't save your interview request: {ex.Message}";
+        }
+        finally
+        {
+            _isSubmitting = false;
+            StopLoadingRotation();
+        }
+    }
+
+    private void StartLoadingRotation()
+    {
+        _loadingStep = LoadingSteps[0];
+        var index = 0;
+        _loadingTimer?.Dispose();
+        _loadingTimer = new System.Threading.Timer(_ =>
+        {
+            index = (index + 1) % LoadingSteps.Length;
+            _loadingStep = LoadingSteps[index];
+            InvokeAsync(StateHasChanged);
+        }, state: null, dueTime: TimeSpan.FromSeconds(3.5), period: TimeSpan.FromSeconds(3.5));
+    }
+
+    private async Task LoadServiceOptionsAsync(int customerId)
+    {
+        var (serviceOptions, tierName) = await ServiceUsage.GetInterviewServiceOptionsAsync(customerId);
+        _serviceOptions = serviceOptions
+            .Where(service => InterviewPrepServiceIds.IsInterviewPrepOutput(service.ServiceId))
+            .ToList();
+        _tierName = tierName;
+
+        var requestableIds = _serviceOptions
+            .Where(service => service.CanRequestNow)
+            .Select(service => service.ServiceId)
+            .ToHashSet();
+
+        _selectedServiceIds.RemoveWhere(serviceId => !requestableIds.Contains(serviceId));
+
+        if (!_defaultServicesApplied)
+        {
+            foreach (var serviceId in DefaultSelectedServiceIds)
+            {
+                if (requestableIds.Contains(serviceId))
+                {
+                    _selectedServiceIds.Add(serviceId);
+                }
+            }
+
+            _defaultServicesApplied = true;
+        }
+    }
+
+    private void StopLoadingRotation()
+    {
+        _loadingTimer?.Dispose();
+        _loadingTimer = null;
+    }
+
+    private async Task<int> GetCurrentCustomerIdAsync()
+    {
+        var authState = await AuthenticationStateTask;
+        var rawId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(rawId)
+            || !int.TryParse(rawId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var customerId))
+        {
+            throw new InvalidOperationException("Could not determine the current customer.");
+        }
+        return customerId;
+    }
+}

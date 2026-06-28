@@ -1,0 +1,653 @@
+@page "/profile"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using MockUp.Components.Layout
+@using MockUp.Models
+@using MockUp.Services
+@using System.Security.Claims
+@layout LandingLayout
+@inject CustomerProfileService ProfileService
+@inject MySqlSubscriptionTierService TierService
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+
+<PageTitle>Profile - MockUp</PageTitle>
+
+<style>
+    /* Two-column shell (Lo-Fi Study) */
+    .dashboard-layout {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        min-height: 100vh;
+        background: var(--lf-bg-soft);
+        color: var(--lf-text);
+        font-family: var(--lf-font-body);
+    }
+
+    /* Sidebar */
+    .sidebar {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(8px);
+        padding: 1.5rem 0.75rem;
+        border-right: 1px solid var(--lf-divider);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+    }
+
+    .sidebar-brand {
+        font-family: var(--lf-font-heading);
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--lf-brand-deep);
+        padding: 0 0.75rem 1.75rem;
+        text-decoration: none;
+        display: block;
+        letter-spacing: 0.01em;
+    }
+
+        .sidebar-brand::after {
+            content: ' ⌒';
+            opacity: 0.7;
+        }
+
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.6rem 0.75rem;
+        margin-bottom: 0.25rem;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        color: var(--lf-text);
+        text-decoration: none;
+        font-size: 0.92rem;
+        font-weight: 500;
+        transition: background 0.15s, color 0.15s;
+    }
+
+        .sidebar-link:link,
+        .sidebar-link:visited {
+            color: var(--lf-text);
+        }
+
+        .sidebar-link:hover {
+        }
+
+        .sidebar-link.active {
+            background: rgba(245, 214, 191, 0.42);
+            color: var(--lf-brand-deep);
+            font-weight: 600;
+            box-shadow: inset 3px 0 0 var(--lf-brand);
+        }
+
+    .sidebar-link-icon {
+        font-size: 1rem;
+    }
+
+    .sidebar-user {
+        position: absolute;
+        bottom: 1.25rem;
+        left: 0.75rem;
+        right: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.7rem;
+        background: rgba(255, 255, 255, 0.55);
+        border-radius: 12px;
+        border: 1px solid var(--lf-card-border);
+    }
+
+    .sidebar-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--lf-brand) 0%, #C9826B 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FAF6F0;
+        font-family: var(--lf-font-heading);
+        font-weight: 600;
+        font-size: 0.75rem;
+        flex-shrink: 0;
+    }
+
+    .sidebar-user-name {
+        font-family: var(--lf-font-heading);
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--lf-text);
+    }
+
+    .sidebar-user-tier {
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        color: var(--lf-brand-deep);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .btn-logout {
+        padding: 0.55rem 1.25rem;
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.6);
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--lf-text);
+        cursor: pointer;
+        text-decoration: none;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .btn-logout:link,
+        .btn-logout:visited {
+            color: var(--lf-text);
+        }
+
+        .btn-logout:hover {
+        }
+
+    /* Main */
+    .main-content {
+        padding: 2rem 2.5rem;
+        overflow-y: auto;
+    }
+
+    .profile-header {
+        margin-bottom: 1.75rem;
+    }
+
+        .profile-header h1 {
+            font-family: var(--lf-font-heading);
+            font-size: 1.7rem;
+            font-weight: 600;
+            color: var(--lf-text);
+            margin-bottom: 0.3rem;
+        }
+
+        .profile-header p {
+            color: var(--lf-text-soft);
+            font-size: 1rem;
+            font-style: italic;
+        }
+
+    .profile-stack {
+        display: grid;
+        gap: 1rem;
+        max-width: 980px;
+    }
+
+    /* Hero card */
+    .profile-hero {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.5rem;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 1.25rem;
+        align-items: center;
+        box-shadow: var(--lf-shadow);
+    }
+
+    .profile-avatar-large {
+        width: 84px;
+        height: 84px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--lf-brand) 0%, #C9826B 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FAF6F0;
+        font-family: var(--lf-font-heading);
+        font-size: 1.7rem;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .profile-hero-copy {
+        min-width: 0;
+    }
+
+    .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.32rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(245, 214, 191, 0.42);
+        color: var(--lf-peach-deep);
+        font-family: var(--lf-font-heading);
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        margin-bottom: 0.8rem;
+    }
+
+    .profile-hero-copy h2 {
+        font-family: var(--lf-font-heading);
+        font-size: 1.55rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        margin: 0 0 0.35rem;
+        line-height: 1.2;
+    }
+
+    .profile-hero-copy p {
+        color: var(--lf-text-soft);
+        font-size: 1rem;
+        font-style: italic;
+        margin: 0;
+        line-height: 1.55;
+    }
+
+    .profile-chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.9rem;
+    }
+
+    .profile-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.38rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.6);
+        border: 1px solid var(--lf-divider);
+        color: var(--lf-text-soft);
+        font-family: var(--lf-font-heading);
+        font-size: 0.82rem;
+        font-weight: 500;
+    }
+
+    .profile-chip-tier {
+        background: rgba(181, 201, 154, 0.32);
+        border-color: rgba(95, 122, 60, 0.32);
+        color: var(--lf-matcha-deep);
+    }
+
+    /* Hero action buttons */
+    .profile-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        align-items: stretch;
+        min-width: 190px;
+    }
+
+    .btn-save {
+        padding: 0.7rem 1.5rem;
+        background: var(--lf-brand-deep);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
+        text-decoration: none;
+        text-align: center;
+        box-shadow: 0 4px 14px rgba(75, 62, 115, 0.24);
+    }
+
+        .btn-save:link,
+        .btn-save:visited {
+            color: #FFFFFF;
+        }
+
+        .btn-save:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(75, 62, 115, 0.32);
+        }
+
+    .btn-cancel {
+        padding: 0.7rem 1.5rem;
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--lf-text);
+        border: 1px solid var(--lf-divider);
+        border-radius: 10px;
+        font-family: var(--lf-font-heading);
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+        .btn-cancel:link,
+        .btn-cancel:visited {
+            color: var(--lf-text);
+        }
+
+        .btn-cancel:hover {
+        }
+
+    /* Detail cards */
+    .details-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .detail-card {
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1rem 1.1rem;
+        min-height: 98px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+        box-shadow: var(--lf-shadow);
+    }
+
+        .detail-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(111, 90, 153, 0.14);
+        }
+
+    .detail-label {
+        font-family: var(--lf-font-heading);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--lf-text-soft);
+        margin-bottom: 0.55rem;
+    }
+
+    .detail-value {
+        font-family: var(--lf-font-heading);
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--lf-text);
+        word-break: break-word;
+        line-height: 1.35;
+    }
+
+        .detail-value.subtle {
+            color: var(--lf-text-soft);
+            font-weight: 500;
+            font-style: italic;
+        }
+
+    /* Alerts */
+    .alert {
+        padding: 0.8rem 1rem;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        font-style: italic;
+        margin-bottom: 1rem;
+    }
+
+    .alert-error {
+        background: rgba(232, 180, 184, 0.32);
+        border: 1px solid rgba(161, 72, 86, 0.32);
+        color: var(--lf-rose-deep);
+    }
+
+    .loading-card {
+        color: var(--lf-text-soft);
+        font-style: italic;
+        background: var(--lf-card-bg);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--lf-card-border);
+        border-radius: var(--lf-radius);
+        padding: 1.25rem 1.35rem;
+        max-width: 980px;
+        box-shadow: var(--lf-shadow);
+    }
+
+    @@media (max-width: 980px) {
+        .dashboard-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+            border-right: none;
+            border-bottom: 1px solid var(--lf-divider);
+        }
+
+        .sidebar-user {
+            position: static;
+            margin-top: 1.25rem;
+        }
+
+        .profile-hero {
+            grid-template-columns: 1fr;
+            justify-items: start;
+        }
+
+        .profile-actions {
+            width: 100%;
+            min-width: 0;
+            flex-direction: row;
+            flex-wrap: wrap;
+        }
+
+        .details-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .main-content {
+            padding: 1.25rem;
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .profile-avatar-large {
+            width: 72px;
+            height: 72px;
+            font-size: 1.35rem;
+            border-radius: 20px;
+        }
+
+        .profile-hero {
+            padding: 1.15rem;
+        }
+
+        .details-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .profile-actions {
+            flex-direction: column;
+        }
+    }
+</style>
+
+<div class="dashboard-layout">
+    <AuthorizeView>
+        <Authorized Context="auth">
+            <aside class="sidebar">
+                <a class="sidebar-brand" href="/">MockUp</a>
+
+                <a class="sidebar-link" href="/dashboard">
+                    <span class="sidebar-link-icon">📊</span> Dashboard
+                </a>
+                <a class="sidebar-link" href="/interviews/new">
+                    <span class="sidebar-link-icon">✨</span> New Interview
+                </a>
+                <a class="sidebar-link" href="/interviews/history">
+                    <span class="sidebar-link-icon">📜</span> History
+                </a>
+                <a class="sidebar-link" href="/transactions">
+                    <span class="sidebar-link-icon">📜</span> Transactions
+                </a>
+                <a class="sidebar-link active" href="/profile">
+                    <span class="sidebar-link-icon">👤</span> Profile
+                </a>
+
+                <div class="sidebar-user">
+                    <div class="sidebar-avatar">@UsernameInitial(auth.User.Identity?.Name)</div>
+                    <div>
+                        <div class="sidebar-user-name">@auth.User.Identity?.Name</div>
+                        <div class="sidebar-user-tier">@_tierName</div>
+                        <div>
+                            <form method="post" action="/auth/logout" data-enhance="false">
+                                <button type="submit" class="btn-logout">Log out</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="main-content">
+                <div class="profile-header">
+                    <h1>Your Profile</h1>
+
+                </div>
+
+                @if (!string.IsNullOrEmpty(_errorMessage))
+                {
+                    <div class="alert alert-error">@_errorMessage</div>
+                }
+
+                @if (_isLoading)
+                {
+                    <div class="loading-card">Loading profile...</div>
+                }
+                else if (_customer is not null)
+                {
+                    <div class="profile-stack">
+                        <section class="profile-hero">
+                            <div class="profile-avatar-large">@UsernameInitial(_customer.Username)</div>
+
+                            <div class="profile-hero-copy">
+                                <div class="eyebrow">Customer account</div>
+                                <h2>@DisplayValue(_customer.Username)</h2>
+                                <p>@DisplayName(_customer) • @DisplayValue(_customer.Email)</p>
+
+                                <div class="profile-chip-row">
+                                    <span class="profile-chip profile-chip-tier">@_tierName plan</span>
+                                    <span class="profile-chip">Created @_customer.CreatedAt.ToString("MMMM d, yyyy")</span>
+                                </div>
+                            </div>
+
+                            <div class="profile-actions">
+                                <a class="btn-save" href="/profile/tiers">
+                                    Change Plan
+                                    </a>
+                                <button type="button" class="btn-cancel" @onclick="GoToEditProfile">
+                                    Edit Profile
+                                </button>
+                            </div>
+                        </section>
+
+                        <section class="details-grid" aria-label="Customer details">
+                            <article class="detail-card">
+                                <div class="detail-label">Username</div>
+                                <div class="detail-value">@DisplayValue(_customer.Username)</div>
+                            </article>
+
+                            <article class="detail-card">
+                                <div class="detail-label">First name</div>
+                                <div class="detail-value">@DisplayValue(_customer.FirstName)</div>
+                            </article>
+
+                            <article class="detail-card">
+                                <div class="detail-label">Last name</div>
+                                <div class="detail-value">@DisplayValue(_customer.LastName)</div>
+                            </article>
+
+                            <article class="detail-card">
+                                <div class="detail-label">Email</div>
+                                <div class="detail-value">@DisplayValue(_customer.Email)</div>
+                            </article>
+
+                            <article class="detail-card">
+                                <div class="detail-label">Subscription tier</div>
+                                <div class="detail-value">@_tierName</div>
+                            </article>
+
+                            <article class="detail-card">
+                                <div class="detail-label">Account created</div>
+                                <div class="detail-value">@_customer.CreatedAt.ToString("MMMM d, yyyy")</div>
+                            </article>
+                        </section>
+                    </div>
+                }
+            </main>
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    // Holds the profile information of the currently authenticated customer
+    private Customer? _customer;
+
+    // Default tier name is set to "Free" in case the customer's tier cannot be determined
+    private string _tierName = "Free";
+
+    // Used to display any error messages that occur during profile loading
+    private string? _errorMessage;
+
+    // Indicates whether the profile information is currently being loaded
+    private bool _isLoading = true;
+
+    // Displays the profile information of the currently authenticated user
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        var idClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(idClaim, out var customerId))
+        {
+            _errorMessage = "Could not identify your account.";
+            _isLoading = false;
+            return;
+        }
+
+        _customer = await ProfileService.GetByIdAsync(customerId);
+        if (_customer is null)
+        {
+            _errorMessage = "Customer profile not found.";
+            _isLoading = false;
+            return;
+        }
+
+        _tierName = (await TierService.GetByIdAsync(_customer.TierId))?.Name ?? "Free";
+        _isLoading = false;
+    }
+
+    // Navigates the user to the profile editing page
+    private void GoToEditProfile()
+    {
+        Nav.NavigateTo("/profile/edit");
+    }
+
+    // Helper method to display the customer's full name or username if the name is not set
+    private static string DisplayName(Customer customer)
+    {
+        var first = string.IsNullOrWhiteSpace(customer.FirstName) ? string.Empty : customer.FirstName.Trim();
+        var last = string.IsNullOrWhiteSpace(customer.LastName) ? string.Empty : customer.LastName.Trim();
+        var fullName = string.Join(" ", new[] { first, last }.Where(value => !string.IsNullOrWhiteSpace(value)));
+
+        return string.IsNullOrWhiteSpace(fullName)
+            ? DisplayValue(customer.Username)
+            : fullName;
+    }
+
+    // Helper method to display a value or "Not set" if the value is null or whitespace
+    private static string DisplayValue(string value)
+        => string.IsNullOrWhiteSpace(value) ? "Not set" : value;
+
+    private static string UsernameInitial(string? username)
+        => string.IsNullOrWhiteSpace(username) ? "?" : username.Trim()[..1].ToUpperInvariant();
+}

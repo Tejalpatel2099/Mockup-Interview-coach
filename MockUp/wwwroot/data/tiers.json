@@ -1,0 +1,92 @@
+[
+  {
+    "Id": 1,
+    "Name": "Free",
+    "Description": "A simple way to get started with confidence",
+    "MonthlyPrice": 0.00,
+    "IsPopular": false,
+    "IsPreselected": false,
+    "MaxJobAnalyses": 2,
+    "MaxCompanyBriefs": 1,
+    "MaxVoiceInterviews": 0,
+    "FeedbackLevel": "Basic",
+    "Features": [
+      {
+        "Text": "2 job analyses / month",
+        "IsPremiumOnly": false
+      },
+      {
+        "Text": "1 company brief / month",
+        "IsPremiumOnly": false
+      },
+      {
+        "Text": "No voice interviews",
+        "IsPremiumOnly": false
+      },
+      {
+        "Text": "Basic feedback",
+        "IsPremiumOnly": false
+      }
+    ]
+  },
+  {
+    "Id": 2,
+    "Name": "Limited",
+    "Description": "The go-to plan for steady progress",
+    "MonthlyPrice": 9.99,
+    "IsPopular": true,
+    "IsPreselected": true,
+    "MaxJobAnalyses": 10,
+    "MaxCompanyBriefs": 5,
+    "MaxVoiceInterviews": 3,
+    "FeedbackLevel": "Standard",
+    "Features": [
+      {
+        "Text": "10 job analyses / month",
+        "IsPremiumOnly": false
+      },
+      {
+        "Text": "5 company briefs / month",
+        "IsPremiumOnly": false
+      },
+      {
+        "Text": "3 voice interviews / month",
+        "IsPremiumOnly": false
+      },
+      {
+        "Text": "Standard feedback",
+        "IsPremiumOnly": false
+      }
+    ]
+  },
+  {
+    "Id": 3,
+    "Name": "Premium",
+    "Description": "Unlimited practice plus the deepest feedback",
+    "MonthlyPrice": 19.99,
+    "IsPopular": false,
+    "IsPreselected": false,
+    "MaxJobAnalyses": -1,
+    "MaxCompanyBriefs": -1,
+    "MaxVoiceInterviews": -1,
+    "FeedbackLevel": "Detailed",
+    "Features": [
+      {
+        "Text": "Unlimited job analyses",
+        "IsPremiumOnly": true
+      },
+      {
+        "Text": "Unlimited company briefs",
+        "IsPremiumOnly": true
+      },
+      {
+        "Text": "Unlimited voice interviews",
+        "IsPremiumOnly": true
+      },
+      {
+        "Text": "Detailed feedback + tips",
+        "IsPremiumOnly": true
+      }
+    ]
+  }
+]

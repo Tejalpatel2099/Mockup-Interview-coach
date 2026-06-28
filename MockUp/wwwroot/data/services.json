@@ -1,0 +1,56 @@
+[
+  {
+    "Id": 1,
+    "Name": "Job Listing Analysis",
+    "Description": "AI extracts key skills, themes, and focus areas from a job description",
+    "Category": "Analysis",
+    "Value": 4.99,
+    "IsPremiumOnly": false,
+    "IsAvailable": true
+  },
+  {
+    "Id": 2,
+    "Name": "Company Research Brief",
+    "Description": "AI-generated brief on company mission, values, culture, and interview format",
+    "Category": "Research",
+    "Value": 4.99,
+    "IsPremiumOnly": false,
+    "IsAvailable": true
+  },
+  {
+    "Id": 3,
+    "Name": "Interview Plan Generator",
+    "Description": "Predicted interview types with tailored questions based on role and company",
+    "Category": "Planning",
+    "Value": 7.99,
+    "IsPremiumOnly": false,
+    "IsAvailable": true
+  },
+  {
+    "Id": 4,
+    "Name": "Voice Mock Interview Session",
+    "Description": "Practice answering questions out loud with live transcription",
+    "Category": "Practice",
+    "Value": 14.99,
+    "IsPremiumOnly": true,
+    "IsAvailable": true
+  },
+  {
+    "Id": 5,
+    "Name": "Feedback Report",
+    "Description": "Detailed scoring on content quality, STAR structure, filler words, and pacing",
+    "Category": "Feedback",
+    "Value": 9.99,
+    "IsPremiumOnly": false,
+    "IsAvailable": true
+  },
+  {
+    "Id": 6,
+    "Name": "Progress Tracking Summary",
+    "Description": "Session history and performance trends over time",
+    "Category": "Tracking",
+    "Value": 2.99,
+    "IsPremiumOnly": false,
+    "IsAvailable": true
+  }
+]

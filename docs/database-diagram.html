@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MockUp — Database Diagram</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: white; color: #111827; }
+    @media print { .page { page-break-after: always; } .page:last-child { page-break-after: avoid; } }
+    .page { max-width: 850px; margin: 0 auto; padding: 20px 36px; }
+    .page-num { font-size: 10px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1px; }
+    .page-title { font-size: 22px; font-weight: 800; margin-bottom: 2px; }
+    .page-desc { font-size: 12px; color: #6b7280; margin-bottom: 10px; line-height: 1.4; }
+    .legend { display: flex; gap: 14px; margin-bottom: 8px; font-size: 10px; }
+    .tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .table-card { border: 1.5px solid #e5e7eb; border-radius: 8px; overflow: hidden; }
+    .table-card.full-width { grid-column: 1 / -1; }
+    .table-header { background: #1e1b4b; color: white; padding: 5px 10px; font-weight: 700; font-size: 11px; display: flex; justify-content: space-between; }
+    .table-header .tag { background: rgba(255,255,255,0.2); padding: 1px 6px; border-radius: 3px; font-size: 9px; }
+    .table-row { display: flex; justify-content: space-between; padding: 3px 10px; border-bottom: 1px solid #f3f4f6; font-size: 10px; }
+    .table-row:last-child { border-bottom: none; }
+    .col-name { font-weight: 600; }
+    .col-type { color: #6b7280; font-family: monospace; font-size: 9px; }
+    .col-key { background: #fef9c3; color: #854d0e; padding: 0 4px; border-radius: 3px; font-size: 9px; font-weight: 700; margin-left: 4px; }
+    .col-fk { background: #dbeafe; color: #1e40af; padding: 0 4px; border-radius: 3px; font-size: 9px; font-weight: 700; margin-left: 4px; }
+    .col-req { background: #fee2e2; color: #991b1b; padding: 0 4px; border-radius: 3px; font-size: 9px; font-weight: 700; margin-left: 4px; }
+    .section-title { font-size: 14px; font-weight: 700; color: #1e1b4b; margin-bottom: 6px; }
+    .rel-card { display: flex; align-items: center; gap: 8px; padding: 4px 10px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 4px; font-size: 10px; }
+    .rel-arrow { color: #4f46e5; font-weight: 700; }
+    .rel-table { font-weight: 700; color: #1e1b4b; }
+    .rel-desc { color: #6b7280; }
+    .note-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 8px; font-size: 10px; color: #1e40af; line-height: 1.3; margin-top: 8px; }
+    .nosql-card { border: 1.5px solid #e5e7eb; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+    .nosql-header { background: #166534; color: white; padding: 5px 10px; font-weight: 700; font-size: 11px; display: flex; justify-content: space-between; }
+    .nosql-header .tag { background: rgba(255,255,255,0.2); padding: 1px 6px; border-radius: 3px; font-size: 8px; }
+    .nosql-body { padding: 6px 10px; }
+    .json-block { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 5px 8px; font-family: monospace; font-size: 9.5px; line-height: 1.35; white-space: pre; overflow-x: auto; }
+    .json-key { color: #1e40af; }
+    .json-str { color: #166534; }
+    .json-num { color: #9333ea; }
+    .json-comment { color: #9ca3af; font-style: italic; }
+  </style>
+</head>
+<body>
+
+<!-- PAGE 1: MySQL tables -->
+<div class="page">
+  <div class="page-num">Database Diagram — Page 1 of 3</div>
+  <div class="page-title">Relational Database — MySQL</div>
+  <div class="page-desc">Structured operational data: customers, tiers, services/products, transactions, and admin records.</div>
+  <div class="legend">
+    <span><span class="col-key">PK</span> Primary Key</span>
+    <span><span class="col-fk">FK</span> Foreign Key</span>
+    <span><span class="col-req">REQ</span> Required</span>
+  </div>
+  <div class="tables-grid">
+    <div class="table-card">
+      <div class="table-header">Customers <span class="tag">Full CRUD</span></div>
+      <div class="table-row"><span class="col-name">Id <span class="col-key">PK</span></span><span class="col-type">INT AUTO_INCREMENT</span></div>
+      <div class="table-row"><span class="col-name">Username <span class="col-req">REQ</span></span><span class="col-type">VARCHAR(50) UNIQUE</span></div>
+      <div class="table-row"><span class="col-name">PasswordHash <span class="col-req">REQ</span></span><span class="col-type">VARCHAR(255)</span></div>
+      <div class="table-row"><span class="col-name">FullName</span><span class="col-type">VARCHAR(100)</span></div>
+      <div class="table-row"><span class="col-name">Email</span><span class="col-type">VARCHAR(100)</span></div>
+      <div class="table-row"><span class="col-name">TierId <span class="col-fk">FK</span></span><span class="col-type">INT</span></div>
+      <div class="table-row"><span class="col-name">CreatedAt</span><span class="col-type">DATETIME</span></div>
+      <div class="table-row"><span class="col-name">UpdatedAt</span><span class="col-type">DATETIME</span></div>
+    </div>
+    <div class="table-card">
+      <div class="table-header">SubscriptionTiers <span class="tag">Pre-populated</span></div>
+      <div class="table-row"><span class="col-name">Id <span class="col-key">PK</span></span><span class="col-type">INT</span></div>
+      <div class="table-row"><span class="col-name">Name <span class="col-req">REQ</span></span><span class="col-type">VARCHAR(50)</span></div>
+      <div class="table-row"><span class="col-name">Description</span><span class="col-type">VARCHAR(255)</span></div>
+      <div class="table-row"><span class="col-name">MonthlyPrice</span><span class="col-type">DECIMAL(10,2)</span></div>
+      <div class="table-row"><span class="col-name">MaxJobAnalyses</span><span class="col-type">INT</span></div>
+      <div class="table-row"><span class="col-name">MaxCompanyBriefs</span><span class="col-type">INT</span></div>
+      <div class="table-row"><span class="col-name">MaxVoiceInterviews</span><span class="col-type">INT</span></div>
+      <div class="table-row"><span class="col-name">FeedbackLevel</span><span class="col-type">VARCHAR(50)</span></div>
+    </div>
+    <div class="table-card">
+      <div class="table-header">ServicesOrProducts <span class="tag">Full CRUD</span></div>
+      <div class="table-row"><span class="col-name">Id <span class="col-key">PK</span></span><span class="col-type">INT AUTO_INCREMENT</span></div>
+      <div class="table-row"><span class="col-name">Name <span class="col-req">REQ</span></span><span class="col-type">VARCHAR(100)</span></div>
+      <div class="table-row"><span class="col-name">Description</span><span class="col-type">TEXT</span></div>
+      <div class="table-row"><span class="col-name">Category</span><span class="col-type">VARCHAR(50)</span></div>
+      <div class="table-row"><span class="col-name">Value</span><span class="col-type">DECIMAL(10,2)</span></div>
+      <div class="table-row"><span class="col-name">IsPremiumOnly</span><span class="col-type">BOOLEAN</span></div>
+      <div class="table-row"><span class="col-name">IsAvailable</span><span class="col-type">BOOLEAN</span></div>
+    </div>
+    <div class="table-card">
+      <div class="table-header">Transactions <span class="tag">Create + Read</span></div>
+      <div class="table-row"><span class="col-name">Id <span class="col-key">PK</span></span><span class="col-type">INT AUTO_INCREMENT</span></div>
+      <div class="table-row"><span class="col-name">CustomerId <span class="col-fk">FK</span></span><span class="col-type">INT</span></div>
+      <div class="table-row"><span class="col-name">ServiceOrProductId <span class="col-fk">FK</span></span><span class="col-type">INT</span></div>
+      <div class="table-row"><span class="col-name">TransactionDate</span><span class="col-type">DATETIME</span></div>
+      <div class="table-row"><span class="col-name">ValueAtTime</span><span class="col-type">DECIMAL(10,2)</span></div>
+      <div class="table-row"><span class="col-name">TierAtTime</span><span class="col-type">VARCHAR(50)</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2: Admin + Relationships -->
+<div class="page">
+  <div class="page-num">Database Diagram — Page 2 of 3</div>
+  <div class="page-title">MySQL — Admin & Relationships</div>
+  <div class="page-desc">Admin table and how all MySQL tables relate to each other.</div>
+  <div class="tables-grid">
+    <div class="table-card full-width">
+      <div class="table-header">AdminAccounts <span class="tag">Pre-populated</span></div>
+      <div class="table-row"><span class="col-name">Id <span class="col-key">PK</span></span><span class="col-type">INT</span></div>
+      <div class="table-row"><span class="col-name">Username <span class="col-req">REQ</span></span><span class="col-type">VARCHAR(50)</span></div>
+      <div class="table-row"><span class="col-name">PasswordHash <span class="col-req">REQ</span></span><span class="col-type">VARCHAR(255)</span></div>
+      <div class="table-row"><span class="col-name">Role</span><span class="col-type">VARCHAR(20) DEFAULT 'admin'</span></div>
+    </div>
+  </div>
+  <div class="section-title">Relationships</div>
+  <div class="rel-card"><span class="rel-table">Customers</span><span class="rel-arrow">&rarr;</span><span class="rel-table">SubscriptionTiers</span><span class="rel-desc">Many-to-one: each customer has one tier</span></div>
+  <div class="rel-card"><span class="rel-table">Transactions</span><span class="rel-arrow">&rarr;</span><span class="rel-table">Customers</span><span class="rel-desc">Many-to-one: each transaction belongs to one customer</span></div>
+  <div class="rel-card"><span class="rel-table">Transactions</span><span class="rel-arrow">&rarr;</span><span class="rel-table">ServicesOrProducts</span><span class="rel-desc">Many-to-one: each transaction references one service/product</span></div>
+  <div class="note-box"><strong>Pre-populated data:</strong> SubscriptionTiers seeded with 3 rows (Freemium, Limited, Premium). AdminAccounts seeded with 1 row (username: admin). ServicesOrProducts seeded with the 6 services listed in the README.</div>
+</div>
+
+<!-- PAGE 3: MongoDB -->
+<div class="page">
+  <div class="page-num">Database Diagram — Page 3 of 3</div>
+  <div class="page-title">NoSQL Database — MongoDB Atlas</div>
+  <div class="page-desc">Flexible, document-based data linked to MySQL records by customer and session IDs.</div>
+  <div class="nosql-card">
+    <div class="nosql-header">interviewSessions <span class="tag">Collection</span></div>
+    <div class="nosql-body"><div class="json-block">{
+  <span class="json-key">"_id"</span>: ObjectId,
+  <span class="json-key">"customerId"</span>: <span class="json-num">12</span>,                     <span class="json-comment">// FK → MySQL Customers.Id</span>
+  <span class="json-key">"jobTitle"</span>: <span class="json-str">"Software Engineer Intern"</span>,
+  <span class="json-key">"companyName"</span>: <span class="json-str">"Microsoft"</span>,
+  <span class="json-key">"jobDescription"</span>: <span class="json-str">"Full job listing text..."</span>,
+  <span class="json-key">"status"</span>: <span class="json-str">"completed"</span>,   <span class="json-key">"createdAt"</span>: ISODate
+}</div></div>
+  </div>
+  <div class="nosql-card">
+    <div class="nosql-header">companyResearch <span class="tag">Collection</span></div>
+    <div class="nosql-body"><div class="json-block">{
+  <span class="json-key">"_id"</span>: ObjectId,  <span class="json-key">"sessionId"</span>: ObjectId,
+  <span class="json-key">"summary"</span>: <span class="json-str">"Microsoft is a global technology..."</span>,
+  <span class="json-key">"mission"</span>: <span class="json-str">"Empower every person..."</span>,
+  <span class="json-key">"values"</span>: [<span class="json-str">"Innovation"</span>, <span class="json-str">"Inclusion"</span>],
+  <span class="json-key">"recentNews"</span>: [<span class="json-str">"Launched Copilot..."</span>],
+  <span class="json-key">"cultureNotes"</span>: <span class="json-str">"Growth mindset..."</span>
+}</div></div>
+  </div>
+  <div class="nosql-card">
+    <div class="nosql-header">interviewTranscripts <span class="tag">Collection</span></div>
+    <div class="nosql-body"><div class="json-block">{
+  <span class="json-key">"_id"</span>: ObjectId,  <span class="json-key">"sessionId"</span>: ObjectId,  <span class="json-key">"customerId"</span>: <span class="json-num">12</span>,
+  <span class="json-key">"interviewType"</span>: <span class="json-str">"behavioral"</span>,  <span class="json-key">"durationSeconds"</span>: <span class="json-num">420</span>,
+  <span class="json-key">"transcript"</span>: [
+    { <span class="json-key">"role"</span>: <span class="json-str">"interviewer"</span>, <span class="json-key">"content"</span>: <span class="json-str">"Tell me about..."</span> },
+    { <span class="json-key">"role"</span>: <span class="json-str">"candidate"</span>, <span class="json-key">"content"</span>: <span class="json-str">"I'm a senior CS..."</span> }
+  ]
+}</div></div>
+  </div>
+  <div class="nosql-card">
+    <div class="nosql-header">feedbackReports <span class="tag">Collection</span></div>
+    <div class="nosql-body"><div class="json-block">{
+  <span class="json-key">"_id"</span>: ObjectId,  <span class="json-key">"transcriptId"</span>: ObjectId,  <span class="json-key">"customerId"</span>: <span class="json-num">12</span>,
+  <span class="json-key">"overallScore"</span>: <span class="json-num">74</span>,
+  <span class="json-key">"categories"</span>: [{ <span class="json-key">"name"</span>: <span class="json-str">"Content Quality"</span>, <span class="json-key">"score"</span>: <span class="json-num">8</span>, <span class="json-key">"max"</span>: <span class="json-num">10</span> }],
+  <span class="json-key">"strengths"</span>: [<span class="json-str">"Used specific examples..."</span>],
+  <span class="json-key">"improvements"</span>: [<span class="json-str">"Answers ran long..."</span>],
+  <span class="json-key">"fillerWords"</span>: { <span class="json-str">"um"</span>: <span class="json-num">3</span>, <span class="json-str">"like"</span>: <span class="json-num">2</span> }
+}</div></div>
+  </div>
+  <div class="note-box"><strong>Why NoSQL:</strong> Transcripts, feedback, and research are deeply nested, variable-length JSON. MongoDB handles this naturally without complex joins or schema migrations.</div>
+</div>
+
+</body>
+</html>

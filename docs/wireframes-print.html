@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MockUp — Web Layout Design</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: white; color: #111827; }
+
+    @media print {
+      .page { page-break-after: always; }
+      .page:last-child { page-break-after: avoid; }
+      body { background: white; }
+    }
+
+    .page { padding: 28px 36px; max-width: 850px; margin: 0 auto; }
+
+    /* Cover page */
+    .cover { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 90vh; text-align: center; }
+    .cover-logo { font-size: 44px; font-weight: 800; color: #4f46e5; margin-bottom: 6px; }
+    .cover-subtitle { font-size: 18px; color: #6b7280; margin-bottom: 28px; }
+    .cover-meta { font-size: 13px; color: #9ca3af; line-height: 1.8; }
+
+    /* Page header */
+    .page-num { font-size: 11px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+    .page-title { font-size: 24px; font-weight: 800; color: #111827; margin-bottom: 4px; }
+    .page-desc { font-size: 13px; color: #6b7280; margin-bottom: 16px; line-height: 1.5; }
+
+    /* Wireframe container */
+    .wireframe { border: 2px solid #e5e7eb; border-radius: 12px; overflow: hidden; background: #fafafa; }
+
+    /* Shared wireframe styles */
+    .wire-nav { background: white; border-bottom: 1px solid #e5e7eb; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .wire-logo { font-weight: 800; color: #4f46e5; font-size: 16px; }
+    .wire-btn { background: #4f46e5; color: white; border: none; padding: 7px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .wire-btn-sm { background: white; color: #374151; border: 1px solid #d1d5db; padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+    .wire-btn-red { background: #dc2626; color: white; border: none; padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+    .wire-body { padding: 24px 20px; background: white; }
+
+    .wire-sidebar-layout { display: flex; min-height: 320px; }
+    .wire-sidebar { width: 150px; background: #f9fafb; border-right: 1px solid #e5e7eb; padding: 12px 10px; flex-shrink: 0; }
+    .wire-sidebar .wire-logo { margin-bottom: 20px; }
+    .wire-sidebar-item { padding: 8px 10px; border-radius: 6px; font-size: 12px; color: #374151; margin-bottom: 3px; }
+    .wire-sidebar-item.active { background: #eef2ff; color: #4f46e5; font-weight: 600; }
+    .wire-main { flex: 1; padding: 16px 18px; background: white; }
+
+    /* Components */
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .stat-card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px; }
+    .stat-num { font-size: 18px; font-weight: 700; }
+    .stat-label { font-size: 9px; color: #6b7280; margin-top: 1px; }
+
+    .card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin-bottom: 8px; }
+    .card-title { font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+
+    .form-label { font-size: 11px; font-weight: 600; color: #374151; margin-bottom: 4px; display: block; }
+    .form-input { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12px; color: #9ca3af; background: white; margin-bottom: 10px; }
+    .form-textarea { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12px; min-height: 80px; color: #9ca3af; background: white; margin-bottom: 10px; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 600; }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-yellow { background: #fef9c3; color: #854d0e; }
+    .badge-gray { background: #f3f4f6; color: #374151; }
+
+    .progress-bar { height: 6px; background: #e5e7eb; border-radius: 99px; margin-bottom: 6px; }
+    .progress-fill { height: 100%; border-radius: 99px; }
+    .p-green { background: #22c55e; }
+    .p-yellow { background: #eab308; }
+    .p-red { background: #ef4444; }
+    .p-indigo { background: #4f46e5; }
+
+    .split-layout { display: flex; min-height: 320px; }
+    .split-brand { flex: 1; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; padding: 28px; display: flex; flex-direction: column; justify-content: center; }
+    .split-brand h2 { font-size: 24px; font-weight: 700; line-height: 1.2; margin-bottom: 10px; }
+    .split-brand p { font-size: 13px; opacity: 0.8; }
+    .split-form { flex: 1; padding: 28px; display: flex; align-items: center; justify-content: center; background: white; }
+    .split-form-inner { width: 100%; max-width: 280px; }
+
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .admin-table th { text-align: left; padding: 6px 8px; border-bottom: 2px solid #e5e7eb; font-size: 10px; color: #6b7280; text-transform: uppercase; }
+    .admin-table td { padding: 6px 8px; border-bottom: 1px solid #f3f4f6; }
+
+    .tier-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .tier-card { border: 2px solid #e5e7eb; border-radius: 10px; padding: 16px; text-align: center; }
+    .tier-card.popular { border-color: #4f46e5; }
+
+    .filler-chip { display: inline-block; background: #fef9c3; border: 1px solid #fde68a; padding: 2px 10px; border-radius: 99px; font-size: 11px; margin: 2px; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .question-box { background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+
+    .transcript-entry { padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
+    .t-interviewer { background: #eef2ff; }
+    .t-candidate { background: #f3f4f6; }
+  </style>
+</head>
+<body>
+
+<!-- ==================== COVER ==================== -->
+<div class="page cover">
+  <div class="cover-logo">MockUp</div>
+  <div class="cover-subtitle">AI-Powered Interview Coach — Web Layout Design</div>
+  <div class="cover-meta">
+    CPSC 5240 — Spring 2026 — Team 02<br>
+    Alexander Picon &middot; Tejal Patel &middot; Timothy Lee &middot; Mariana Marquez Arce
+  </div>
+</div>
+
+<!-- ==================== 1. LANDING ==================== -->
+<div class="page">
+  <div class="page-num">Page 1 of 11</div>
+  <div class="page-title">Landing Page</div>
+  <div class="page-desc">The public-facing page visitors see before signing up. Communicates the product value proposition, key features, and drives users to create an account.</div>
+  <div class="wireframe">
+    <div class="wire-nav">
+      <span class="wire-logo">MockUp</span>
+      <div><button class="wire-btn-sm">Log in</button> <button class="wire-btn">Get Started</button></div>
+    </div>
+    <div class="wire-body" style="text-align: center; padding: 40px 20px;">
+      <div style="display: inline-block; background: #eef2ff; color: #4f46e5; padding: 4px 14px; border-radius: 99px; font-size: 11px; font-weight: 600; margin-bottom: 14px;">Voice-first interview practice</div>
+      <h2 style="font-size: 26px; font-weight: 800; line-height: 1.15; margin-bottom: 10px;">Turn a job listing into<br><span style="color: #4f46e5;">your best interview prep</span></h2>
+      <p style="color: #6b7280; font-size: 13px; max-width: 420px; margin: 0 auto 20px; line-height: 1.5;">MockUp researches the company, predicts the interview format, and gives you realistic voice mock interviews with actionable feedback.</p>
+      <button class="wire-btn" style="padding: 10px 28px;">Start Practicing Free &rarr;</button>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 500px; margin: 28px auto 0; text-align: left;">
+        <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px;">
+          <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px;">Paste a Job Listing</div>
+          <div style="font-size: 11px; color: #6b7280;">Extract skills, themes, and focus areas</div>
+        </div>
+        <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px;">
+          <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px;">Company Research</div>
+          <div style="font-size: 11px; color: #6b7280;">AI brief on mission, values, interview format</div>
+        </div>
+        <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px;">
+          <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px;">Voice Mock Interview</div>
+          <div style="font-size: 11px; color: #6b7280;">Practice out loud with live transcription</div>
+        </div>
+        <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px;">
+          <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px;">Actionable Feedback</div>
+          <div style="font-size: 11px; color: #6b7280;">Scores on STAR, filler words, pacing</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 2. SIGN UP ==================== -->
+<div class="page">
+  <div class="page-num">Page 2 of 11</div>
+  <div class="page-title">Sign Up</div>
+  <div class="page-desc">New user creates an account with a username and password. Split-screen layout with branding on the left and form on the right.</div>
+  <div class="wireframe">
+    <div class="split-layout">
+      <div class="split-brand">
+        <h2>Your AI interview coach is ready.</h2>
+        <p>Company-specific mock interviews with voice practice and AI feedback.</p>
+      </div>
+      <div class="split-form">
+        <div class="split-form-inner">
+          <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 3px;">Create your account</h3>
+          <p style="font-size: 12px; color: #6b7280; margin-bottom: 18px;">Start practicing for your next interview</p>
+          <label class="form-label">Full name</label>
+          <div class="form-input">Your name</div>
+          <label class="form-label">Username</label>
+          <div class="form-input">Choose a username</div>
+          <label class="form-label">Password</label>
+          <div class="form-input">At least 8 characters</div>
+          <button class="wire-btn" style="width: 100%; padding: 10px; margin-top: 4px;">Create account &rarr;</button>
+          <p style="font-size: 11px; color: #6b7280; margin-top: 12px; text-align: center;">Already have an account? <span style="color: #4f46e5; font-weight: 600;">Log in</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 3. LOG IN ==================== -->
+<div class="page">
+  <div class="page-num">Page 3 of 11</div>
+  <div class="page-title">Log In</div>
+  <div class="page-desc">Existing customers and admins log in with username and password. Admin uses predetermined credentials to access the admin panel.</div>
+  <div class="wireframe">
+    <div class="split-layout">
+      <div class="split-brand">
+        <h2>Practice interviews the smart way.</h2>
+        <p>Built for students, by students.</p>
+      </div>
+      <div class="split-form">
+        <div class="split-form-inner">
+          <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 3px;">Welcome back</h3>
+          <p style="font-size: 12px; color: #6b7280; margin-bottom: 18px;">Log in to continue your interview prep</p>
+          <label class="form-label">Username</label>
+          <div class="form-input">Your username</div>
+          <label class="form-label">Password</label>
+          <div class="form-input">Your password</div>
+          <button class="wire-btn" style="width: 100%; padding: 10px; margin-top: 4px;">Log in &rarr;</button>
+          <p style="font-size: 11px; color: #6b7280; margin-top: 12px; text-align: center;">Don't have an account? <span style="color: #4f46e5; font-weight: 600;">Sign up free</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 4. TIERS ==================== -->
+<div class="page">
+  <div class="page-num">Page 4 of 11</div>
+  <div class="page-title">Subscription Tiers</div>
+  <div class="page-desc">After signing up, the customer selects a subscription tier. Each tier determines what services and usage levels are available. Tiers can be changed later from account settings.</div>
+  <div class="wireframe">
+    <div class="wire-nav">
+      <span class="wire-logo">MockUp</span>
+      <button class="wire-btn-sm">My Account</button>
+    </div>
+    <div class="wire-body" style="text-align: center;">
+      <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 6px;">Choose your plan</h3>
+      <p style="color: #6b7280; font-size: 12px; margin-bottom: 20px;">Start free and upgrade as you need more practice</p>
+      <div class="tier-grid">
+        <div class="tier-card">
+          <div style="font-size: 16px; font-weight: 700;">Freemium</div>
+          <div style="font-size: 12px; color: #6b7280; margin-bottom: 10px;">Free</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">2 job analyses / month</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">1 company brief / month</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">No voice interviews</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">Basic feedback</div>
+          <button class="wire-btn-sm" style="margin-top: 12px; width: 100%;">Select</button>
+        </div>
+        <div class="tier-card popular">
+          <div style="background: #4f46e5; color: white; font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 99px; display: inline-block; margin-bottom: 6px;">POPULAR</div>
+          <div style="font-size: 16px; font-weight: 700;">Limited</div>
+          <div style="font-size: 12px; color: #6b7280; margin-bottom: 10px;">$9.99 / mo</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">10 job analyses / month</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">5 company briefs / month</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">3 voice interviews / month</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">Standard feedback</div>
+          <button class="wire-btn" style="margin-top: 12px; width: 100%;">Select</button>
+        </div>
+        <div class="tier-card">
+          <div style="font-size: 16px; font-weight: 700;">Premium</div>
+          <div style="font-size: 12px; color: #6b7280; margin-bottom: 10px;">$19.99 / mo</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">Unlimited job analyses</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">Unlimited company briefs</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">Unlimited voice interviews</div>
+          <div style="font-size: 11px; color: #374151; padding: 3px 0;">Detailed feedback + tips</div>
+          <button class="wire-btn-sm" style="margin-top: 12px; width: 100%;">Select</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 5. DASHBOARD ==================== -->
+<div class="page">
+  <div class="page-num">Page 5 of 11</div>
+  <div class="page-title">Dashboard</div>
+  <div class="page-desc">The customer's home after logging in. Shows key stats, a quick-start button to create a new session, and a list of recent interview sessions.</div>
+  <div class="wireframe">
+    <div class="wire-sidebar-layout">
+      <div class="wire-sidebar">
+        <div class="wire-logo">MockUp</div>
+        <div class="wire-sidebar-item active">Dashboard</div>
+        <div class="wire-sidebar-item">New Interview</div>
+        <div class="wire-sidebar-item">History</div>
+      </div>
+      <div class="wire-main">
+        <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 2px;">Hey Alex!</h3>
+        <p style="color: #6b7280; font-size: 12px; margin-bottom: 16px;">Here's how your interview prep is going.</p>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-num">5</div><div class="stat-label">Sessions</div></div>
+          <div class="stat-card"><div class="stat-num">3</div><div class="stat-label">Completed</div></div>
+          <div class="stat-card"><div class="stat-num">74</div><div class="stat-label">Avg Score</div></div>
+          <div class="stat-card"><div class="stat-num">Up</div><div class="stat-label">Trend</div></div>
+        </div>
+        <div style="border: 2px dashed #c7d2fe; background: #eef2ff; border-radius: 8px; padding: 14px; margin-bottom: 12px;">
+          <div style="font-weight: 700; font-size: 13px;">+ Start a new interview session</div>
+          <div style="font-size: 11px; color: #6b7280;">Paste a job listing and get company-tailored practice</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Recent Sessions</div>
+          <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 12px;">
+            <div><strong>Software Engineer Intern</strong><br><span style="color: #6b7280;">Microsoft</span></div>
+            <span class="badge badge-green">completed</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 12px;">
+            <div><strong>Product Manager Intern</strong><br><span style="color: #6b7280;">Amazon</span></div>
+            <span class="badge badge-blue">ready</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; padding: 8px 0; font-size: 12px;">
+            <div><strong>Data Analyst</strong><br><span style="color: #6b7280;">Deloitte</span></div>
+            <span class="badge badge-yellow">in progress</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 6. NEW INTERVIEW ==================== -->
+<div class="page">
+  <div class="page-num">Page 6 of 11</div>
+  <div class="page-title">New Interview</div>
+  <div class="page-desc">Customer pastes a job listing, enters the company name and job title, and optionally uploads a resume. This input is sent to the AI for analysis. A transaction is recorded when submitted.</div>
+  <div class="wireframe">
+    <div class="wire-sidebar-layout">
+      <div class="wire-sidebar">
+        <div class="wire-logo">MockUp</div>
+        <div class="wire-sidebar-item">Dashboard</div>
+        <div class="wire-sidebar-item active">New Interview</div>
+        <div class="wire-sidebar-item">History</div>
+      </div>
+      <div class="wire-main">
+        <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 2px;">New Interview Session</h3>
+        <p style="color: #6b7280; font-size: 12px; margin-bottom: 16px;">Paste a job listing and we'll build a tailored practice plan.</p>
+        <div class="card">
+          <div class="card-title">Job Details</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div><label class="form-label">Job Title</label><div class="form-input">e.g. Software Engineer Intern</div></div>
+            <div><label class="form-label">Company</label><div class="form-input">e.g. Microsoft</div></div>
+          </div>
+          <label class="form-label">Job Description</label>
+          <div class="form-textarea">Paste the full job listing here...</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Resume (Optional)</div>
+          <div style="border: 2px dashed #d1d5db; border-radius: 8px; padding: 24px; text-align: center; color: #9ca3af; font-size: 12px;">
+            Click to upload your resume<br><span style="font-size: 10px;">PDF or DOC up to 5MB</span>
+          </div>
+        </div>
+        <button class="wire-btn" style="width: 100%; padding: 12px; font-size: 13px;">Analyze & Create Interview Plan &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 7. PREP ==================== -->
+<div class="page">
+  <div class="page-num">Page 7 of 11</div>
+  <div class="page-title">Prep Page</div>
+  <div class="page-desc">Displays the AI-generated company research brief (sourced via Bing Search API + AI), the predicted interview plan with focus areas, and buttons to start a mock interview by type.</div>
+  <div class="wireframe">
+    <div class="wire-sidebar-layout">
+      <div class="wire-sidebar">
+        <div class="wire-logo">MockUp</div>
+        <div class="wire-sidebar-item">Dashboard</div>
+        <div class="wire-sidebar-item">New Interview</div>
+        <div class="wire-sidebar-item">History</div>
+      </div>
+      <div class="wire-main">
+        <h3 style="font-size: 18px; font-weight: 700;">Software Engineer Intern</h3>
+        <p style="color: #6b7280; font-size: 12px; margin-bottom: 16px;">at Microsoft</p>
+        <div class="card">
+          <div class="card-title">Company Brief</div>
+          <p style="font-size: 12px; color: #374151; margin-bottom: 10px;">Microsoft is a global technology company that develops software, hardware, and cloud services.</p>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+            <div style="background: #f3f4f6; padding: 10px; border-radius: 6px;"><div style="font-size: 10px; font-weight: 700; color: #6b7280;">Mission</div><div style="font-size: 11px;">Empower every person and organization to achieve more.</div></div>
+            <div style="background: #f3f4f6; padding: 10px; border-radius: 6px;"><div style="font-size: 10px; font-weight: 700; color: #6b7280;">Culture</div><div style="font-size: 11px;">Growth mindset, collaboration, diversity focused.</div></div>
+          </div>
+          <div style="font-size: 10px; font-weight: 700; color: #6b7280; margin-bottom: 4px;">Values</div>
+          <span class="badge badge-blue">Innovation</span> <span class="badge badge-blue">Inclusion</span> <span class="badge badge-blue">Growth Mindset</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Interview Plan <span class="badge badge-gray">~45 min</span></div>
+          <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin-bottom: 6px; display: flex; justify-content: space-between; font-size: 12px;">
+            <div><strong>Behavioral Interview</strong><br><span style="color: #6b7280; font-size: 11px;">Teamwork, leadership, conflict</span></div>
+            <span class="badge badge-blue">5 Qs</span>
+          </div>
+          <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; font-size: 12px;">
+            <div><strong>Technical Interview</strong><br><span style="color: #6b7280; font-size: 11px;">Coding, data structures, algorithms</span></div>
+            <span class="badge badge-blue">4 Qs</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Start Mock Interview</div>
+          <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin-bottom: 6px; display: flex; justify-content: space-between; font-size: 12px; align-items: center;">
+            <div><strong>Behavioral</strong> &middot; 5 questions</div><span style="color: #9ca3af;">&rsaquo;</span>
+          </div>
+          <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; font-size: 12px; align-items: center;">
+            <div><strong>Technical</strong> &middot; 4 questions</div><span style="color: #9ca3af;">&rsaquo;</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 8. VOICE ==================== -->
+<div class="page">
+  <div class="page-num">Page 8 of 11</div>
+  <div class="page-title">Voice Mock Interview</div>
+  <div class="page-desc">The core interview experience. The AI interviewer asks a question, the customer answers out loud, and Azure Speech Service transcribes their response in real time. Shows progress, timer, waveform, and running transcript.</div>
+  <div class="wireframe">
+    <div class="wire-sidebar-layout">
+      <div class="wire-sidebar">
+        <div class="wire-logo">MockUp</div>
+        <div class="wire-sidebar-item">Dashboard</div>
+        <div class="wire-sidebar-item">New Interview</div>
+        <div class="wire-sidebar-item">History</div>
+      </div>
+      <div class="wire-main">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px;">
+          <div><span style="color: #6b7280;">Microsoft — SWE Intern</span><br><strong>Question 2 of 5</strong></div>
+          <div><span class="badge badge-gray" style="font-family: monospace;">3:24</span> <button class="wire-btn-red">End</button></div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill p-indigo" style="width: 40%;"></div></div>
+        <div class="question-box">
+          <div style="font-size: 10px; font-weight: 700; color: #4f46e5; margin-bottom: 6px;">INTERVIEWER</div>
+          <div style="font-size: 14px; line-height: 1.5;">Tell me about a time you had to work with a difficult team member. How did you handle the situation?</div>
+        </div>
+        <div style="text-align: center; padding: 20px 0;">
+          <div style="display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: #dc2626; color: white; font-size: 24px; margin-bottom: 8px;">&#9210;</div>
+          <div style="display: flex; align-items: center; justify-content: center; gap: 3px; margin-bottom: 6px;">
+            <div style="width: 3px; height: 10px; background: #dc2626; border-radius: 2px;"></div>
+            <div style="width: 3px; height: 18px; background: #dc2626; border-radius: 2px;"></div>
+            <div style="width: 3px; height: 7px; background: #dc2626; border-radius: 2px;"></div>
+            <div style="width: 3px; height: 22px; background: #dc2626; border-radius: 2px;"></div>
+            <div style="width: 3px; height: 12px; background: #dc2626; border-radius: 2px;"></div>
+            <div style="width: 3px; height: 16px; background: #dc2626; border-radius: 2px;"></div>
+            <div style="width: 3px; height: 8px; background: #dc2626; border-radius: 2px;"></div>
+            <div style="width: 3px; height: 20px; background: #dc2626; border-radius: 2px;"></div>
+          </div>
+          <div style="font-size: 12px; color: #dc2626; font-weight: 600;">Recording 1:42</div>
+        </div>
+        <div class="card" style="font-size: 12px;">
+          <div style="font-size: 10px; font-weight: 700; color: #9ca3af; text-transform: uppercase; margin-bottom: 4px;">Live Transcript</div>
+          <div style="color: #374151; line-height: 1.5;">In my previous internship, there was a team member who frequently missed deadlines and it was affecting our project timeline...</div>
+        </div>
+        <div class="card" style="font-size: 12px; margin-top: 8px;">
+          <div style="font-size: 10px; font-weight: 700; color: #9ca3af; text-transform: uppercase; margin-bottom: 6px;">Transcript</div>
+          <div class="transcript-entry t-interviewer"><div style="font-size: 10px; font-weight: 700; color: #6b7280;">INTERVIEWER</div>Tell me about yourself and why you're interested in this role.</div>
+          <div class="transcript-entry t-candidate"><div style="font-size: 10px; font-weight: 700; color: #6b7280;">YOU &middot; 1:38</div>I'm a senior computer science student at Seattle University...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 9. FEEDBACK ==================== -->
+<div class="page">
+  <div class="page-num">Page 9 of 11</div>
+  <div class="page-title">Feedback Report</div>
+  <div class="page-desc">After completing a mock interview, the AI analyzes the transcript and generates a structured feedback report. Includes overall score, category breakdown, strengths, areas to improve, actionable next steps, and filler word analysis.</div>
+  <div class="wireframe">
+    <div class="wire-sidebar-layout">
+      <div class="wire-sidebar">
+        <div class="wire-logo">MockUp</div>
+        <div class="wire-sidebar-item">Dashboard</div>
+        <div class="wire-sidebar-item">New Interview</div>
+        <div class="wire-sidebar-item">History</div>
+      </div>
+      <div class="wire-main">
+        <h3 style="font-size: 16px; font-weight: 700;">Feedback Report</h3>
+        <p style="color: #6b7280; font-size: 11px; margin-bottom: 14px;">Software Engineer Intern at Microsoft</p>
+
+        <div style="background: linear-gradient(135deg, #22c55e, #16a34a); border-radius: 10px; padding: 16px; color: white; display: flex; align-items: center; gap: 16px; margin-bottom: 14px;">
+          <div style="width: 56px; height: 56px; border-radius: 12px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700;">74</div>
+          <div><div style="font-weight: 700;">Good</div><div style="font-size: 11px; opacity: 0.8;">Solid foundation with room to improve</div><div style="font-size: 10px; opacity: 0.6; margin-top: 4px;">1:45 avg answer &middot; 8 filler words</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Category Breakdown</div>
+          <div style="margin-bottom: 8px;"><div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;"><strong>Content Quality</strong><span style="color: #22c55e;">8/10</span></div><div class="progress-bar"><div class="progress-fill p-green" style="width: 80%;"></div></div></div>
+          <div style="margin-bottom: 8px;"><div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;"><strong>STAR Structure</strong><span style="color: #22c55e;">7/10</span></div><div class="progress-bar"><div class="progress-fill p-green" style="width: 70%;"></div></div></div>
+          <div style="margin-bottom: 8px;"><div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;"><strong>Communication Clarity</strong><span style="color: #eab308;">6/10</span></div><div class="progress-bar"><div class="progress-fill p-yellow" style="width: 60%;"></div></div></div>
+          <div style="margin-bottom: 8px;"><div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;"><strong>Company Alignment</strong><span style="color: #22c55e;">8/10</span></div><div class="progress-bar"><div class="progress-fill p-green" style="width: 80%;"></div></div></div>
+          <div><div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;"><strong>Confidence & Pacing</strong><span style="color: #ef4444;">5/10</span></div><div class="progress-bar"><div class="progress-fill p-red" style="width: 50%;"></div></div></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card" style="border-color: #bbf7d0;">
+            <div class="card-title" style="color: #166534;">Strengths</div>
+            <div style="font-size: 11px; padding: 3px 0;">&#10003; Used specific examples from internship</div>
+            <div style="font-size: 11px; padding: 3px 0;">&#10003; Strong alignment with company values</div>
+            <div style="font-size: 11px; padding: 3px 0;">&#10003; Clear problem-solving approach</div>
+          </div>
+          <div class="card" style="border-color: #fde68a;">
+            <div class="card-title" style="color: #854d0e;">Areas to Improve</div>
+            <div style="font-size: 11px; padding: 3px 0;">! Answers ran long — aim for 1.5-2 min</div>
+            <div style="font-size: 11px; padding: 3px 0;">! Missing quantifiable results in STAR</div>
+            <div style="font-size: 11px; padding: 3px 0;">! Frequent pauses mid-sentence</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Filler Words</div>
+          <span class="filler-chip">"um" x3</span>
+          <span class="filler-chip">"like" x2</span>
+          <span class="filler-chip">"you know" x2</span>
+          <span class="filler-chip">"uh" x1</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 10. HISTORY ==================== -->
+<div class="page">
+  <div class="page-num">Page 10 of 11</div>
+  <div class="page-title">History</div>
+  <div class="page-desc">Lists all past interview sessions for the customer. Shows session status, company, number of interviews completed, and best score. Allows users to revisit any session.</div>
+  <div class="wireframe">
+    <div class="wire-sidebar-layout">
+      <div class="wire-sidebar">
+        <div class="wire-logo">MockUp</div>
+        <div class="wire-sidebar-item">Dashboard</div>
+        <div class="wire-sidebar-item">New Interview</div>
+        <div class="wire-sidebar-item active">History</div>
+      </div>
+      <div class="wire-main">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div><h3 style="font-size: 18px; font-weight: 700;">Practice History</h3><p style="color: #6b7280; font-size: 12px;">Review past sessions and track progress.</p></div>
+          <button class="wire-btn">+ New Session</button>
+        </div>
+        <div class="card" style="padding: 12px;">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f3f4f6; font-size: 12px;">
+            <div style="flex: 1;"><strong>Software Engineer Intern</strong> <span class="badge badge-green">completed</span><br><span style="color: #6b7280;">Microsoft &middot; Apr 1 &middot; 2 interviews</span><br><span style="color: #22c55e; font-size: 11px; font-weight: 600;">Best: 74/100</span></div>
+            <div style="background: #eef2ff; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #4f46e5; font-size: 14px;">74</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f3f4f6; font-size: 12px;">
+            <div style="flex: 1;"><strong>Product Manager Intern</strong> <span class="badge badge-blue">ready</span><br><span style="color: #6b7280;">Amazon &middot; Apr 3 &middot; 0 interviews</span></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f3f4f6; font-size: 12px;">
+            <div style="flex: 1;"><strong>Data Analyst</strong> <span class="badge badge-yellow">in progress</span><br><span style="color: #6b7280;">Deloitte &middot; Apr 5 &middot; 1 interview</span><br><span style="color: #22c55e; font-size: 11px; font-weight: 600;">Best: 68/100</span></div>
+            <div style="background: #eef2ff; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #4f46e5; font-size: 14px;">68</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 12px;">
+            <div style="flex: 1;"><strong>Marketing Coordinator</strong> <span class="badge badge-green">completed</span><br><span style="color: #6b7280;">Nike &middot; Apr 8 &middot; 3 interviews</span><br><span style="color: #22c55e; font-size: 11px; font-weight: 600;">Best: 81/100</span></div>
+            <div style="background: #eef2ff; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #4f46e5; font-size: 14px;">81</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 11. ADMIN ==================== -->
+<div class="page">
+  <div class="page-num">Page 11 of 11</div>
+  <div class="page-title">Admin Panel</div>
+  <div class="page-desc">The Service Provider view. Admin logs in with special credentials and can view all customers, their subscription tiers, all transactions, and service/product catalog. Read-only — no CRUD operations on this view.</div>
+  <div class="wireframe">
+    <div class="wire-sidebar-layout">
+      <div class="wire-sidebar" style="background: #1e1b4b;">
+        <div class="wire-logo" style="color: white;">MockUp Admin</div>
+        <div class="wire-sidebar-item active" style="color: #c7d2fe; background: rgba(255,255,255,0.1);">Customers</div>
+        <div class="wire-sidebar-item" style="color: #a5b4fc;">Transactions</div>
+        <div class="wire-sidebar-item" style="color: #a5b4fc;">Services</div>
+        <div class="wire-sidebar-item" style="color: #a5b4fc;">Usage</div>
+      </div>
+      <div class="wire-main">
+        <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 2px;">Admin Dashboard</h3>
+        <p style="color: #6b7280; font-size: 11px; margin-bottom: 14px;">Monitor platform activity and customer usage.</p>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-num">24</div><div class="stat-label">Customers</div></div>
+          <div class="stat-card"><div class="stat-num">87</div><div class="stat-label">Transactions</div></div>
+          <div class="stat-card"><div class="stat-num">6</div><div class="stat-label">Services</div></div>
+          <div class="stat-card"><div class="stat-num">12</div><div class="stat-label">Premium</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Customers</div>
+          <table class="admin-table">
+            <thead><tr><th>Username</th><th>Name</th><th>Tier</th><th>Sessions</th><th>Joined</th></tr></thead>
+            <tbody>
+              <tr><td>apicon</td><td>Alex Picon</td><td><span class="badge badge-blue">Premium</span></td><td>5</td><td>Apr 1</td></tr>
+              <tr><td>tpatel</td><td>Tejal Patel</td><td><span class="badge badge-green">Limited</span></td><td>3</td><td>Apr 2</td></tr>
+              <tr><td>tlee</td><td>Timothy Lee</td><td><span class="badge badge-gray">Freemium</span></td><td>1</td><td>Apr 3</td></tr>
+              <tr><td>mmarquez</td><td>Mariana Marquez</td><td><span class="badge badge-blue">Premium</span></td><td>4</td><td>Apr 2</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Recent Transactions</div>
+          <table class="admin-table">
+            <thead><tr><th>Customer</th><th>Service</th><th>Tier</th><th>Date</th></tr></thead>
+            <tbody>
+              <tr><td>apicon</td><td>Voice Mock Interview</td><td><span class="badge badge-blue">Premium</span></td><td>Apr 13</td></tr>
+              <tr><td>tpatel</td><td>Job Listing Analysis</td><td><span class="badge badge-green">Limited</span></td><td>Apr 13</td></tr>
+              <tr><td>mmarquez</td><td>Feedback Report</td><td><span class="badge badge-blue">Premium</span></td><td>Apr 12</td></tr>
+              <tr><td>tlee</td><td>Company Research Brief</td><td><span class="badge badge-gray">Freemium</span></td><td>Apr 12</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
