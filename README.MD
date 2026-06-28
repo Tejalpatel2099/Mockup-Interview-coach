@@ -4,12 +4,6 @@ AI-powered mock interview coach for students. Turn a job listing into the exact 
 
 The system delivers value through subscription-based access levels. Customers belong to a tier and obtain services or products according to the monthly limits and availability configured for that tier.
 
-## Team
-
-- Alexander Picon
-- Tejal Patel
-- Timothy Lee
-- Mariana Marquez
 
 # SaaS Model
 ## Customer
